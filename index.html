@@ -1,0 +1,1357 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23101214'/%3E%3Cpath d='M22 62 L38 62 L46 38 L56 74 L64 50 L80 50' stroke='%23c6f135' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>個人化健身計畫</title>
+<style>
+:root{--bg:#101214;--surface:#1a1d20;--surface2:#22262b;--surface3:#2a2f36;--text:#f2f4f1;--dim:#9aa3ad;--border:#2c3138;--accent:#c6f135;--on-accent:#141a05;--warn:#ff7a45;--danger:#ff5d5d;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Archivo","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:40px}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 12px;min-height:44px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+label{font-size:13px;color:var(--dim);display:block;margin-bottom:6px}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 8px}
+h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 4px}
+h3{font-size:16px;margin:0}
+p{line-height:1.6}
+.dim{color:var(--dim)} .small{font-size:13px} .tiny{font-size:12px}
+.accent{color:var(--accent)} .warn{color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card.hero{background:linear-gradient(150deg,#232a18,#1a1d20 62%);border-color:#3a4526}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--on-accent);font-weight:800;border-radius:14px;padding:13px 18px;min-height:48px;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:#3a1d1d;color:#ffb4b4;border:1px solid #5c2b2b}
+.btn.small-btn{padding:8px 12px;min-height:40px;border-radius:11px;font-size:14px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:8px 13px;min-height:40px;font-size:14px}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-block;background:#2b331c;color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.pill.grey{background:var(--surface2);color:var(--dim)}
+.bar{height:10px;background:var(--surface3);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.stat-num{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.daybadge{text-align:right}.daybadge .n{font-size:34px;font-weight:900;color:var(--accent);line-height:1}
+.task{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.task:last-child{border-bottom:0}
+.check{width:34px;height:34px;flex:0 0 34px;border-radius:11px;border:2px solid var(--border);display:grid;place-items:center;font-size:19px;font-weight:900;color:var(--on-accent);background:var(--surface2)}
+.check.on{background:var(--accent);border-color:var(--accent)}
+.task.done .t-title{color:var(--dim);text-decoration:line-through}
+.xp-input{width:64px;padding:6px 8px;min-height:36px;text-align:center}
+.icon-btn{width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:var(--surface2);border:1px solid var(--border);display:grid;place-items:center;font-size:16px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(16,18,20,.94);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.tabbar-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tab{padding:9px 2px 7px;color:var(--dim);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+.tab .ic{font-size:20px;line-height:1}
+.tab.on{color:var(--accent)}
+.ex{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.ex:last-child{border-bottom:0}
+.ex-idx{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--accent)}
+.meal{padding:13px 0;border-bottom:1px solid var(--border)}.meal:last-child{border-bottom:0}
+.shop-item{display:flex;gap:11px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer;min-height:44px}
+.shop-item:last-child{border-bottom:0}
+.shop-item input{width:22px;height:22px;min-height:22px;accent-color:var(--accent);flex:0 0 22px}
+.shop-item.done span{color:var(--dim);text-decoration:line-through}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.badge{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:13px 10px;text-align:center;opacity:.42}
+.badge.on{opacity:1;border-color:#46541f;background:#20261a}
+.badge .ic{font-size:27px}.badge .t{font-weight:800;font-size:13px;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{color:var(--dim);font-size:12px}
+.notice{background:#26211a;border:1px solid #4a3a22;color:#f0d9b5;border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.6;margin-bottom:14px}
+.notice.green{background:#1d2617;border-color:#3a4526;color:#d8ecc0}
+.overlay{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;padding:20px 16px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.overlay-in{max-width:640px;margin:0 auto}
+.opt{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:16px;margin-bottom:10px;min-height:58px}
+.opt.on{border-color:var(--accent);background:#20261a}
+.opt .t{font-weight:800;font-size:17px}.opt .s{color:var(--dim);font-size:13px;margin-top:3px}
+.progress-dots{height:6px;background:var(--surface3);border-radius:99px;overflow:hidden;margin:14px 0 20px}
+.progress-dots>i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.follow{min-height:100dvh;display:flex;flex-direction:column}
+.follow .big{font-size:clamp(34px,9vw,54px);font-weight:900;line-height:1.12;letter-spacing:-.02em}
+.follow .huge{font-size:clamp(76px,22vw,128px);font-weight:900;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.follow .huge.flash{animation:flash .9s ease-in-out infinite;color:var(--warn)}
+@keyframes flash{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.figwrap{display:grid;place-items:center;padding:8px 0}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.feel.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:800}
+.toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);z-index:90;background:#2b331c;color:#eef7d8;border:1px solid #54682c;border-radius:14px;padding:13px 18px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal-bg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.68);display:grid;place-items:center;padding:18px}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:22px;max-width:440px;width:100%}
+.switch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--border)}
+.switch-row:last-child{border-bottom:0}
+.toggle{width:56px;height:34px;flex:0 0 56px;border-radius:99px;background:var(--surface3);position:relative;border:1px solid var(--border)}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#cfd6dd;transition:.2s}
+.toggle.on{background:var(--accent)}.toggle.on::after{left:25px;background:var(--on-accent)}
+.photo-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-pair figure{margin:0}.photo-pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:1px solid var(--border)}
+.photo-pair figcaption{font-size:12px;color:var(--dim);margin-top:6px;text-align:center}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--border);font-size:15px}
+.kv:last-child{border-bottom:0}.kv b{text-align:right}
+ol.steps{line-height:1.85;padding-left:22px;margin:8px 0}
+code{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+<nav class="tabbar" id="tabbar"></nav>
+<div id="overlay-root"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ============ 基礎工具 ============ */
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function pad(n){return (n<10?"0":"")+n}
+function dateStr(d){d=d||new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function parseDate(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function addDays(s,n){var d=parseDate(s);d.setDate(d.getDate()+n);return dateStr(d)}
+function today(){return dateStr()}
+function mondayOf(s){var d=parseDate(s);var off=(d.getDay()+6)%7;d.setDate(d.getDate()-off);return dateStr(d)}
+function diffDays(a,b){return Math.round((parseDate(b)-parseDate(a))/86400000)}
+var WD=["週日","週一","週二","週三","週四","週五","週六"];
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},3200)}
+/* ============ 狀態（localStorage） ============ */
+var LS_KEY="fitness-plan-vercel-v1";
+function defaultTasks(){return[
+ {id:"training",title:"完成今日訓練",xp:50,stat:"strength",kind:"training"},
+ {id:"water",title:"喝水達標",xp:20,stat:"health",kind:"water"},
+ {id:"protein",title:"蛋白質達標",xp:20,stat:"health",kind:"protein"},
+ {id:"steps",title:"散步／步數達標",xp:15,stat:"endurance",kind:"normal"},
+ {id:"sleep",title:"早睡（23:30 前上床）",xp:15,stat:"discipline",kind:"normal"}
+]}
+function defaultState(){return{
+ answers:null,createdAt:null,calorieAdj:0,calDismissUntil:null,
+ tasks:defaultTasks(),completions:{},weeklyDone:{},achievements:{},
+ water:{},protein:{},mealSetIdx:0,shopping:{},
+ weights:[],measures:[],photos:[],setRecords:[],workoutLogs:[],
+ exercisePrefs:{},selectedWeekdays:null,postponement:null,
+ prefs:{voice:false,sound:true},followProgress:null,quizDoneAt:null
+}}
+var S=defaultState();
+function load(){try{var raw=localStorage.getItem(LS_KEY);if(raw){var p=JSON.parse(raw);S=Object.assign(defaultState(),p);S.prefs=Object.assign({voice:false,sound:true},p.prefs||{})}}catch(e){}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));return true}catch(e){toast("儲存空間不足，照片可能太大，請刪幾張進度照片");return false}}
+load();
+
+/* ============ 訓練計畫產生 ============ */
+var EXERCISES={
+ squat:{gym:["槓鈴深蹲","腿推機"],dumbbell:["啞鈴高腳杯深蹲","啞鈴箱式深蹲"],bodyweight:["徒手深蹲（慢下慢起）","椅子坐站"]},
+ hinge:{gym:["羅馬尼亞硬舉","器械腿後勾"],dumbbell:["啞鈴羅馬尼亞硬舉","啞鈴臀推"],bodyweight:["單腳羅馬尼亞硬舉（扶牆）","臀橋"]},
+ lunge:{gym:["啞鈴分腿蹲","腿伸展機"],dumbbell:["啞鈴分腿蹲","啞鈴登階"],bodyweight:["反向弓箭步","原地分腿蹲"]},
+ glute:{gym:["槓鈴臀推","纜繩後踢"],dumbbell:["啞鈴臀推","啞鈴青蛙臀橋"],bodyweight:["臀橋（頂峰停 2 秒）","蚌殼式"]},
+ calf:{gym:["站姿提踵機","坐姿提踵"],dumbbell:["啞鈴站姿提踵","單腳提踵"],bodyweight:["單腳提踵（扶牆）","雙腳慢速提踵"]},
+ pushH:{gym:["槓鈴臥推","器械胸推"],dumbbell:["啞鈴臥推（地板臥推亦可）","啞鈴地板飛鳥"],bodyweight:["伏地挺身","跪姿／牆壁伏地挺身"]},
+ pushV:{gym:["槓鈴肩推","器械肩推"],dumbbell:["啞鈴肩推","阿諾肩推"],bodyweight:["派克伏地挺身","牆壁倒立撐（進階）"]},
+ chestIso:{gym:["纜繩夾胸","蝴蝶機夾胸"],dumbbell:["啞鈴飛鳥","啞鈴擠壓臥推"],bodyweight:["寬距伏地挺身","毛巾滑動飛鳥"]},
+ lateral:{gym:["啞鈴側平舉","纜繩側平舉"],dumbbell:["啞鈴側平舉","啞鈴前平舉"],bodyweight:["水瓶側平舉","毛巾等長側平舉"]},
+ pullH:{gym:["坐姿纜繩划船","槓鈴划船"],dumbbell:["單臂啞鈴划船","啞鈴俯身划船"],bodyweight:["桌邊反向划船","毛巾門框划船"]},
+ pullV:{gym:["滑輪下拉","引體向上（輔助）"],dumbbell:["啞鈴直臂下壓（躺姿）","啞鈴俯身划船"],bodyweight:["門框毛巾下拉","俯臥 Y 字抬手"]},
+ rearDelt:{gym:["反向蝴蝶機","纜繩面拉"],dumbbell:["俯身啞鈴飛鳥","啞鈴面拉（躺姿）"],bodyweight:["俯臥 T 字抬手","毛巾面拉"]},
+ biceps:{gym:["纜繩二頭彎舉","啞鈴錘式彎舉"],dumbbell:["啞鈴二頭彎舉","啞鈴錘式彎舉"],bodyweight:["毛巾等長彎舉","背包彎舉"]},
+ triceps:{gym:["纜繩三頭下壓","器械雙槓撐體"],dumbbell:["啞鈴過頭三頭伸展","啞鈴踢腿式伸展"],bodyweight:["椅子撐體","窄距伏地挺身"]},
+ core:{gym:["纜繩捲腹","懸垂抬腿"],dumbbell:["啞鈴死蟲式","啞鈴俄羅斯轉體"],bodyweight:["死蟲式","平板支撐 30–45 秒"]}
+};
+var LIMIT_OVERRIDES={
+ "squat:knee":["箱式深蹲（蹲到椅面高度）","臀橋","膝蓋不適：控制深度、膝蓋對齊腳尖，痛就停"],
+ "lunge:knee":["低階登階（小高度）","臀橋","膝蓋不適：改小幅度、扶牆保持平衡"],
+ "hinge:back":["臀推／臀橋","鳥狗式","下背不適：避免大重量硬舉，脊柱保持中立"],
+ "squat:back":["高腳杯箱式深蹲（輕重量）","腿推（輕重量）","下背不適：輕重量、軀幹直立"],
+ "pushV:shoulder":["地雷管肩推／中立握地板臥推","小幅度側平舉","肩膀不適：避開過頭大重量，痛就停"],
+ "lateral:shoulder":["小幅度側平舉（不超過肩高）","俯臥 T 字抬手","肩膀不適：小重量、慢速"],
+ "pushH:wrist":["拳頭／啞鈴握把伏地挺身","牆壁伏地挺身","手腕不適：保持手腕中立不折腕"],
+ "pushH:shoulder":["地板臥推（限制行程）","器械胸推（輕重量）","肩膀不適：上臂不低於軀幹平面"]
+};
+var CUES={
+ squat:["腳掌踩穩、膝蓋對齊腳尖","下蹲時臀部往後坐，胸口保持挺","膝蓋內夾、腳跟離地"],
+ hinge:["臀部往後推，像關車門","背打直，重量貼著大腿滑","用腰硬拉、圓背"],
+ lunge:["前腳全腳掌踩穩","軀幹微前傾、骨盆擺正","膝蓋內夾、步距太窄"],
+ glute:["頂峰夾緊臀部停 1 秒","肋骨收好不要拱腰","用下背代償、行程太短"],
+ calf:["頂端停 1 秒、底部拉長","慢下慢起不彈跳","借力晃動、行程太小"],
+ pushH:["肩胛收緊、肩膀下沉","手肘約 45–75 度","聳肩、屁股塌陷"],
+ pushV:["核心收緊、肋骨不外翻","推到耳朵旁邊再向上","過度拱腰、聳肩"],
+ chestIso:["手肘微彎角度固定","想像抱一棵大樹","變成臥推、手肘一直開合"],
+ lateral:["小指微朝上、領著手肘走","只抬到肩高","聳肩、甩動借力"],
+ pullH:["先夾肩胛再拉手肘","拉到肚臍附近","聳肩、身體大幅晃動"],
+ pullV:["先沉肩再下拉","拉到上胸、手肘往下","身體後仰太多、用手臂硬拉"],
+ rearDelt:["手肘微彎、往兩側打開","小重量慢速","聳肩、變成划船"],
+ biceps:["手肘固定在身體兩側","頂端停一下再慢放","身體晃動借力"],
+ triceps:["上臂固定不動","完全伸直再慢回","手肘外開、肩膀代償"],
+ core:["下背貼地、吐氣收肋骨","動作慢、骨盆不晃","憋氣、腰部拱起"]
+};
+function splitTemplates(a){
+ var push={title:"推 · 胸肩三頭",patterns:["pushH","pushV","chestIso","lateral","triceps","core"]};
+ var pull={title:"拉 · 背二頭",patterns:["pullV","pullH","rearDelt","biceps","core","calf"]};
+ var legs={title:"腿 · 股四頭與臀",patterns:["squat","hinge","lunge","glute","calf","core"]};
+ var upper={title:"上肢",patterns:["pushH","pullH","pushV","pullV","biceps","triceps"]};
+ var upperB={title:"上肢 B",patterns:["pullV","pushV","pullH","chestIso","lateral","biceps"]};
+ var lower={title:"下肢",patterns:["squat","hinge","lunge","calf","core","glute"]};
+ var lowerB={title:"下肢 B",patterns:["hinge","lunge","glute","calf","core","squat"]};
+ var fullA={title:"全身 A",patterns:["squat","pushH","pullH","hinge","core","calf"]};
+ var fullB={title:"全身 B",patterns:["hinge","pushV","pullV","lunge","biceps","core"]};
+ var fullC={title:"全身 C",patterns:["lunge","chestIso","pullH","glute","lateral","triceps"]};
+ if(a.daysPerWeek===2)return[fullA,fullB];
+ if(a.daysPerWeek===3)return a.experience==="beginner"?[fullA,fullB,fullC]:[push,pull,legs];
+ if(a.daysPerWeek===4)return[upper,lower,upperB,lowerB];
+ if(a.daysPerWeek===5)return[push,pull,legs,upper,lowerB];
+ return[push,pull,legs,
+  {title:"推 B · 肩胸高次數",patterns:["pushV","chestIso","lateral","pushH","triceps","core"],repBoost:true},
+  {title:"拉 B · 背寬與後肩",patterns:["pullV","rearDelt","pullH","biceps","calf","core"],repBoost:true},
+  {title:"腿 B · 臀與後側",patterns:["hinge","glute","lunge","calf","core","squat"],repBoost:true}];
+}
+var DEFAULT_WEEKDAYS={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
+var FOCUS_PATTERN={chest:"chestIso",back:"pullH",legs:"lunge",glutes:"glute",shoulders:"lateral",arms:"biceps",core:"core"};
+function buildWeek(a,selected){
+ var templates=splitTemplates(a);
+ var chosen=(selected&&selected.length===templates.length)?selected.slice().sort(function(x,y){return((x+6)%7)-((y+6)%7)}):(DEFAULT_WEEKDAYS[a.daysPerWeek]||[1,3,5]);
+ var baseCount=a.minutes<=25?4:a.minutes<=35?5:6;
+ return templates.map(function(tpl,dayIdx){
+  var patterns=tpl.patterns.slice();var focusAdded=null;
+  if(a.focus&&a.focus.length&&a.minutes>=30){
+   var fp=FOCUS_PATTERN[a.focus[dayIdx%a.focus.length]];
+   if(fp&&patterns.indexOf(fp)<0){patterns.push(fp);focusAdded=fp}
+  }
+  patterns=patterns.slice(0,focusAdded?baseCount+1:baseCount);
+  var exercises=patterns.map(function(pattern,i){
+   var def=EXERCISES[pattern][a.equipment];var note=null;
+   (a.limitations||[]).forEach(function(limit){var o=LIMIT_OVERRIDES[pattern+":"+limit];if(o&&!note){def=[o[0],o[1]];note=o[2]}});
+   var compound=i<2;var sets=compound?4:3;
+   if(a.experience==="beginner")sets=Math.max(2,sets-1);
+   if(a.experience==="advanced"&&compound)sets+=1;
+   var reps=pattern==="core"?(tpl.repBoost?"12–20 下／側":"10–15 下／側")
+    :pattern==="calf"?(tpl.repBoost?"15–25 下":"12–20 下")
+    :tpl.repBoost?"12–15 下"
+    :(a.goal==="strength"&&compound)?"4–6 下"
+    :a.goal==="lose"?"10–15 下":"8–12 下";
+   var restSeconds=(a.goal==="strength"&&compound)?150:compound?90:60;
+   var name=def[0],alt=def[1];
+   if(S.exercisePrefs[name]){alt=name;name=S.exercisePrefs[name]}
+   return{name:name,originalName:def[0],alt:alt,pattern:pattern,sets:sets,reps:reps,rest:restSeconds>=120?"2–3 分鐘":restSeconds+" 秒",restSeconds:restSeconds,note:note,focus:pattern===focusAdded};
+  });
+  var weekday=chosen[dayIdx];
+  return{weekday:weekday,weekdayLabel:WD[weekday],title:tpl.title,exercises:exercises};
+ });
+}
+function warmupFor(day,a){
+ var pats=day.exercises.map(function(e){return e.pattern});
+ var knee=(a.limitations||[]).indexOf("knee")>=0,shoulder=(a.limitations||[]).indexOf("shoulder")>=0;
+ var steps=[knee?"原地踏步＋腳踝繞圈（不跳躍，保護膝蓋）":"開合跳或原地踏步，讓身體熱起來"];
+ if(pats.some(function(p){return["squat","lunge","hinge"].indexOf(p)>=0}))steps.push(knee?"椅子坐站慢速 8 下＋臀橋 8 下":"徒手深蹲 10 下＋弓箭步左右各 5 下");
+ if(pats.some(function(p){return["pushH","pushV"].indexOf(p)>=0}))steps.push(shoulder?"肩胛收放＋牆壁伏地挺身 8 下（小幅度）":"肩膀繞圈＋跪姿伏地挺身 8 下");
+ if(pats.some(function(p){return["pullH","pullV"].indexOf(p)>=0}))steps.push("手臂前後繞圈＋肩胛夾緊停留 5 秒 × 3");
+ if(steps.length<3)steps.push("活動手腕、髖關節與胸椎轉體");
+ var focus=pats.indexOf("squat")>=0||pats.indexOf("hinge")>=0?"下肢":pats.indexOf("pullH")>=0?"背部":"上肢";
+ return{title:focus+"熱身",steps:steps,seconds:60};
+}
+function cooldownFor(day){
+ var pats=day.exercises.map(function(e){return e.pattern});
+ var steps=["深呼吸放慢心跳 30 秒"];
+ if(pats.indexOf("squat")>=0||pats.indexOf("lunge")>=0)steps.push("股四頭伸展左右各 30 秒");
+ if(pats.indexOf("hinge")>=0||pats.indexOf("glute")>=0)steps.push("臀部與大腿後側伸展左右各 30 秒");
+ if(pats.indexOf("pushH")>=0||pats.indexOf("chestIso")>=0)steps.push("門框胸部伸展 30 秒");
+ if(pats.indexOf("pullH")>=0||pats.indexOf("pullV")>=0)steps.push("背闊肌側伸展左右各 30 秒");
+ steps.push("小腿與肩頸放鬆 30 秒");
+ return steps;
+}
+/* ============ 熱量與營養計算 ============ */
+function calc(a){
+ var bmi=a.weight/Math.pow(a.height/100,2);
+ var sexAdj=a.sex==="male"?5:a.sex==="female"?-161:-78;
+ var bmr=10*a.weight+6.25*a.height-5*a.age+sexAdj;
+ var factors={sedentary:1.2,light:1.375,moderate:1.55,active:1.725,very:1.9};
+ var tdee=bmr*(factors[a.activity]||1.375);
+ var delta=a.goal==="lose"?-Math.min(500,tdee*0.22):a.goal==="muscle"?300:a.goal==="strength"?200:0;
+ var floor=a.sex==="female"?1200:a.sex==="male"?1500:1350;
+ var calories=Math.max(floor,Math.round((tdee+delta+S.calorieAdj)/10)*10);
+ var effDelta=calories-tdee;
+ var proteinPerKg=(a.goal==="lose"||a.goal==="muscle")?2.0:a.goal==="strength"?1.8:1.6;
+ var protein=Math.round(a.weight*proteinPerKg);
+ var fat=Math.round(calories*0.25/9);
+ var carbs=Math.max(0,Math.round((calories-protein*4-fat*9)/4));
+ var weeklyChange=effDelta*7/7700;
+ var diff=a.targetWeight-a.weight;
+ var weeks=(Math.abs(diff)<0.1||Math.abs(weeklyChange)<0.01||(diff>0)!==(weeklyChange>0))?null:Math.ceil(Math.abs(diff/weeklyChange));
+ return{bmi:bmi,bmr:Math.round(bmr),tdee:Math.round(tdee),calories:calories,protein:protein,fat:fat,carbs:carbs,weeklyChange:weeklyChange,weeks:weeks,floor:floor,hitFloor:(tdee+delta+S.calorieAdj)<floor};
+}
+function waterGoal(){return S.answers?Math.round(S.answers.weight*35/250)*250:2000}
+
+/* ============ 飲食範例 ============ */
+var MEAL_SETS={
+ omnivore:[
+  [{slot:"早餐",share:.25,title:"超商快速組",items:"茶葉蛋 2 顆＋希臘優格 1 杯＋地瓜 1 條",tip:"蛋白質約 30g，超商買齊"},
+   {slot:"午餐",share:.35,title:"自助餐組",items:"滷雞腿去皮或雞胸 1 份＋白飯半到一碗＋燙青菜 2 份＋滷蛋 1 顆",tip:"飯量依熱量調整，菜先夾滿"},
+   {slot:"晚餐",share:.3,title:"家常雞胸組",items:"煎雞胸 1 片＋糙米飯＋炒青菜＋味噌湯",tip:"雞胸先鹽水醃 15 分鐘比較不柴"},
+   {slot:"點心",share:.1,title:"補蛋白組",items:"無糖豆漿 1 瓶或乳清 1 杯＋香蕉 1 根",tip:"訓練後或下午餓的時候吃"}],
+  [{slot:"早餐",share:.25,title:"早餐店組",items:"蔬菜蛋餅加蛋＋無糖豆漿大杯",tip:"蛋餅少油、不要加醬油膏"},
+   {slot:"午餐",share:.35,title:"便當組",items:"烤雞腿便當（飯少、雙份青菜）＋茶葉蛋 1 顆",tip:"直接跟店家說飯少菜多"},
+   {slot:"晚餐",share:.3,title:"魚肉組",items:"烤鯖魚或鮭魚 1 份＋白飯＋涼拌豆腐＋燙花椰菜",tip:"一週吃 2 次魚補 Omega-3"},
+   {slot:"點心",share:.1,title:"優格組",items:"希臘優格＋綜合堅果一小把",tip:"堅果熱量高，一小把就好"}],
+  [{slot:"早餐",share:.25,title:"吐司牛奶組",items:"全麥吐司 2 片＋水煮蛋 2 顆＋低脂牛奶 1 杯",tip:"吐司抹花生醬薄薄一層即可"},
+   {slot:"午餐",share:.35,title:"雞肉飯組",items:"雞肉飯（肉加量）＋燙青菜＋貢丸湯（不喝湯）",tip:"外食選肉多、醬少的品項"},
+   {slot:"晚餐",share:.3,title:"蝦仁豆腐組",items:"蝦仁炒蛋＋蒸豆腐＋炒時蔬＋半碗飯",tip:"蛋白質來源多元一點"},
+   {slot:"點心",share:.1,title:"毛豆組",items:"毛豆 1 包＋茶葉蛋 1 顆",tip:"超商冷藏區就買得到"}]
+ ],
+ vegetarian:[
+  [{slot:"早餐",share:.25,title:"豆漿蛋組",items:"無糖豆漿大杯＋水煮蛋 2 顆＋地瓜 1 條",tip:"蛋白質約 28g"},
+   {slot:"午餐",share:.35,title:"素食自助餐組",items:"滷豆腐＋毛豆炒蛋＋糙米飯＋兩份青菜",tip:"豆製品夾兩種，蛋白質才夠"},
+   {slot:"晚餐",share:.3,title:"希臘優格碗",items:"希臘優格大碗＋燕麥＋香蕉＋堅果",tip:"訓練日晚上吃很方便"},
+   {slot:"點心",share:.1,title:"毛豆組",items:"毛豆 1 包＋茶葉蛋 1 顆",tip:"超商買得到"}],
+  [{slot:"早餐",share:.25,title:"蛋餅組",items:"蔬菜蛋餅加蛋＋無糖豆漿",tip:"少油、不加醬"},
+   {slot:"午餐",share:.35,title:"豆腐便當組",items:"滷豆干＋蒸蛋＋白飯半碗＋燙青菜 2 份",tip:"避開炸豆包，熱量差很多"},
+   {slot:"晚餐",share:.3,title:"起司蛋組",items:"起司蔬菜烘蛋＋全麥吐司 1 片＋沙拉",tip:"烘蛋一次做大份分兩餐"},
+   {slot:"點心",share:.1,title:"優格組",items:"希臘優格 1 杯＋藍莓",tip:"選無糖款"}],
+  [{slot:"早餐",share:.25,title:"燕麥牛奶組",items:"燕麥＋牛奶＋水煮蛋 2 顆",tip:"前一晚泡好隔夜燕麥"},
+   {slot:"午餐",share:.35,title:"豆干飯組",items:"豆干炒毛豆＋糙米飯＋炒青菜＋味噌湯",tip:"毛豆是素食高蛋白好朋友"},
+   {slot:"晚餐",share:.3,title:"豆腐蒸蛋組",items:"豆腐蒸蛋＋涼拌小黃瓜＋半碗飯",tip:"蒸蛋加豆腐，蛋白質翻倍"},
+   {slot:"點心",share:.1,title:"豆漿組",items:"無糖豆漿＋堅果一小把",tip:"堅果控制份量"}]
+ ],
+ vegan:[
+  [{slot:"早餐",share:.25,title:"豆漿燕麥組",items:"無糖豆漿大杯＋燕麥＋香蕉＋花生醬 1 匙",tip:"蛋白質約 25g"},
+   {slot:"午餐",share:.35,title:"天貝便當組",items:"煎天貝＋糙米飯＋兩份青菜＋毛豆小菜",tip:"天貝在全聯／家樂福買得到"},
+   {slot:"晚餐",share:.3,title:"豆腐毛豆組",items:"滷豆腐＋毛豆炒菇＋半碗飯＋燙青菜",tip:"豆製品兩種搭配胺基酸更完整"},
+   {slot:"點心",share:.1,title:"毛豆豆漿組",items:"毛豆 1 包＋無糖豆漿",tip:"超商組合"}],
+  [{slot:"早餐",share:.25,title:"全麥豆漿組",items:"全麥吐司＋花生醬＋無糖豆漿大杯",tip:"花生醬薄塗"},
+   {slot:"午餐",share:.35,title:"鷹嘴豆組",items:"鷹嘴豆咖哩＋糙米飯＋沙拉",tip:"鷹嘴豆罐頭超方便"},
+   {slot:"晚餐",share:.3,title:"豆干炒菜組",items:"豆干炒毛豆＋炒時蔬＋地瓜 1 條",tip:"地瓜代替白飯增加飽足"},
+   {slot:"點心",share:.1,title:"堅果豆漿組",items:"綜合堅果一小把＋豆漿",tip:"注意堅果熱量"}],
+  [{slot:"早餐",share:.25,title:"隔夜燕麥組",items:"燕麥＋豆漿＋奇亞籽＋藍莓",tip:"前一晚先泡"},
+   {slot:"午餐",share:.35,title:"素食自助餐組",items:"滷豆干＋豆腐＋糙米飯＋兩份青菜（避開炸物）",tip:"豆製品兩份起跳"},
+   {slot:"晚餐",share:.3,title:"天貝沙拉組",items:"煎天貝＋毛豆＋生菜沙拉＋地瓜",tip:"清爽但蛋白質夠"},
+   {slot:"點心",share:.1,title:"鷹嘴豆泥組",items:"鷹嘴豆泥＋小黃瓜條",tip:"自製或買現成皆可"}]
+ ]
+};
+var AVOID_SUBS=[
+ {keys:["雞"],from:/雞胸|雞腿|雞肉飯|雞肉/g,to:"豆腐／魚肉"},
+ {keys:["牛"],from:/牛肉|牛排/g,to:"雞胸／豆腐"},
+ {keys:["豬","貢丸"],from:/豬肉|貢丸湯|貢丸/g,to:"雞胸／毛豆湯"},
+ {keys:["海鮮","蝦","魚"],from:/蝦仁炒蛋|烤鯖魚或鮭魚|蝦仁/g,to:"豆腐炒蛋／毛豆"},
+ {keys:["蛋"],from:/茶葉蛋|水煮蛋|滷蛋|蛋餅加蛋|蒸蛋|烘蛋|炒蛋|蛋/g,to:"毛豆／豆干"},
+ {keys:["奶","優格","起司","乳清"],from:/希臘優格|低脂牛奶|牛奶|乳清|起司/g,to:"無糖豆漿／豆腐"},
+ {keys:["堅果","花生"],from:/綜合堅果|堅果|花生醬/g,to:"毛豆／南瓜籽"},
+ {keys:["辣"],from:/咖哩/g,to:"清燉（不辣）"}
+];
+function applyAvoid(text){
+ var avoid=(S.answers&&S.answers.avoid)||"";if(!avoid)return text;
+ var out=text;
+ AVOID_SUBS.forEach(function(r){if(r.keys.some(function(k){return avoid.indexOf(k)>=0}))out=out.replace(r.from,r.to)});
+ return out;
+}
+
+/* ============ XP / 等級 / 能力 / 成就 ============ */
+var STATS={strength:"力量",discipline:"紀律",endurance:"耐力",confidence:"自信",health:"健康"};
+function totalXP(){
+ var xp=0;
+ Object.keys(S.completions).forEach(function(d){Object.keys(S.completions[d]).forEach(function(id){xp+=S.completions[d][id].xp||0})});
+ Object.keys(S.weeklyDone).forEach(function(w){Object.keys(S.weeklyDone[w]).forEach(function(k){xp+=S.weeklyDone[w][k].xp||0})});
+ xp+=Object.keys(S.achievements).length*30;
+ return xp;
+}
+function levelInfo(){
+ var xp=totalXP();var lv=Math.floor(Math.sqrt(xp/120))+1;
+ var cur=120*Math.pow(lv-1,2),next=120*Math.pow(lv,2);
+ return{level:lv,xp:xp,into:xp-cur,need:next-cur,pct:clamp((xp-cur)/(next-cur)*100,0,100)};
+}
+function statValues(){
+ var v={strength:12,discipline:12,endurance:12,confidence:12,health:12};
+ Object.keys(S.completions).forEach(function(d){Object.keys(S.completions[d]).forEach(function(id){var st=S.completions[d][id].stat;if(v[st]!=null)v[st]+=4})});
+ Object.keys(S.weeklyDone).forEach(function(w){Object.keys(S.weeklyDone[w]).forEach(function(k){var st=S.weeklyDone[w][k].stat;if(v[st]!=null)v[st]+=6})});
+ v.strength+=S.workoutLogs.length*3;
+ v.confidence+=Object.keys(S.achievements).length*4;
+ Object.keys(v).forEach(function(k){v[k]=clamp(v[k],0,100)});
+ return v;
+}
+function streak(){
+ var d=today(),count=0;
+ if(!S.completions[d]||!Object.keys(S.completions[d]).length)d=addDays(d,-1);
+ while(S.completions[d]&&Object.keys(S.completions[d]).length){count++;d=addDays(d,-1);if(count>999)break}
+ return count;
+}
+function dayNumber(){return S.createdAt?Math.max(1,diffDays(S.createdAt,today())+1):1}
+var ACHIEVEMENTS=[
+ {key:"first",icon:"🌱",title:"第一步",desc:"完成第一次跟練",test:function(){return S.workoutLogs.length>=1}},
+ {key:"w5",icon:"🔥",title:"熱身完畢",desc:"累積跟練 5 次",test:function(){return S.workoutLogs.length>=5}},
+ {key:"w10",icon:"💪",title:"穩定輸出",desc:"累積跟練 10 次",test:function(){return S.workoutLogs.length>=10}},
+ {key:"s7",icon:"📅",title:"連續 7 天",desc:"連續打卡 7 天",test:function(){return streak()>=7}},
+ {key:"s14",icon:"🏆",title:"連續 14 天",desc:"連續打卡 14 天",test:function(){return streak()>=14}},
+ {key:"water",icon:"💧",title:"水份充足",desc:"任一天喝水達標",test:function(){return Object.keys(S.water).some(function(d){return S.water[d]>=waterGoal()})}},
+ {key:"protein",icon:"🥚",title:"蛋白質達人",desc:"任一天蛋白質達標",test:function(){return S.answers&&Object.keys(S.protein).some(function(d){return proteinTotal(d)>=calc(S.answers).protein})}},
+ {key:"weigh7",icon:"⚖️",title:"數據派",desc:"紀錄體重 7 次",test:function(){return S.weights.length>=7}},
+ {key:"lv5",icon:"⭐",title:"等級 5",desc:"升到等級 5",test:function(){return levelInfo().level>=5}},
+ {key:"perfect",icon:"👑",title:"完美一天",desc:"一天完成全部每日任務",test:function(){return Object.keys(S.completions).some(function(d){return Object.keys(S.completions[d]).length>=S.tasks.length&&S.tasks.length>0})}}
+];
+function checkAchievements(){
+ var newly=[];
+ ACHIEVEMENTS.forEach(function(a){if(!S.achievements[a.key]&&a.test()){S.achievements[a.key]=today();newly.push(a)}});
+ if(newly.length){save();toast("🏅 解鎖成就「"+newly[0].title+"」+30 XP"+(newly.length>1?" 等 "+newly.length+" 個":""))}
+ return newly;
+}
+function proteinTotal(d){return (S.protein[d]||[]).reduce(function(s,x){return s+x.g},0)}
+function completeTask(date,task,auto){
+ if(!S.completions[date])S.completions[date]={};
+ if(S.completions[date][task.id])return false;
+ S.completions[date][task.id]={xp:task.xp,stat:task.stat,title:task.title,auto:!!auto};
+ save();return true;
+}
+function uncompleteTask(date,id){
+ if(S.completions[date]){delete S.completions[date][id];if(!Object.keys(S.completions[date]).length)delete S.completions[date];save()}
+}
+function syncAutoTasks(){
+ if(!S.answers)return;var d=today();var c=calc(S.answers);
+ var wt=S.tasks.filter(function(t){return t.kind==="water"})[0];
+ var pt=S.tasks.filter(function(t){return t.kind==="protein"})[0];
+ if(wt){if((S.water[d]||0)>=waterGoal())completeTask(d,wt,true);
+  else if(S.completions[d]&&S.completions[d][wt.id]&&S.completions[d][wt.id].auto)uncompleteTask(d,wt.id)}
+ if(pt){if(proteinTotal(d)>=c.protein)completeTask(d,pt,true);
+  else if(S.completions[d]&&S.completions[d][pt.id]&&S.completions[d][pt.id].auto)uncompleteTask(d,pt.id)}
+}
+/* ============ 今日計畫 / 成績 ============ */
+function weekPlan(){return S.answers?buildWeek(S.answers,S.selectedWeekdays):[]}
+function planForDate(date){
+ var week=weekPlan();var wd=parseDate(date).getDay();
+ if(S.postponement&&S.postponement.toDate===date){
+  var p=week.filter(function(d){return d.weekday===S.postponement.weekday})[0];
+  if(p)return{plan:p,postponed:true};
+ }
+ if(S.postponement&&S.postponement.fromDate===date)return{plan:null,postponedFrom:true};
+ var plan=week.filter(function(d){return d.weekday===wd})[0]||null;
+ return{plan:plan};
+}
+function lastSession(name,beforeDate){
+ var recs=S.setRecords.filter(function(r){return r.exercise===name&&(!beforeDate||r.date<beforeDate)});
+ if(!recs.length)return null;
+ var dates=recs.map(function(r){return r.date}).sort();
+ var last=dates[dates.length-1];
+ return{date:last,sets:recs.filter(function(r){return r.date===last}).sort(function(a,b){return a.setNo-b.setNo})};
+}
+function repsRange(reps){var m=String(reps).match(/(\d+)\s*[–-]\s*(\d+)/);return m?[+m[1],+m[2]]:[8,12]}
+function suggestion(ex){
+ var last=lastSession(ex.name,today());
+ if(!last)return null;
+ var range=repsRange(ex.reps);
+ var feels=last.sets.map(function(s){return s.feel});
+ if(feels.indexOf("pain")>=0)return{t:"上次有疼痛紀錄，先降階並觀察，痛就停",cls:"warn"};
+ var allTop=last.sets.every(function(s){return s.reps>=range[1]});
+ var below=last.sets.some(function(s){return s.reps<range[0]});
+ if(allTop&&(feels.indexOf("hard")<0))return{t:"上次全部達標：這次加重約 2.5kg 或進階一階",cls:"accent"};
+ if(below||feels.indexOf("hard")>=0)return{t:"上次偏吃力：先維持或減輕一點，把動作做穩",cls:"dim"};
+ return{t:"上次在區間內：這次試著多做 1–2 下",cls:"dim"};
+}
+function lastText(name){
+ var last=lastSession(name,today());if(!last)return"";
+ return "上次（"+last.date.slice(5)+"）"+last.sets.map(function(s){return s.reps+"下"+(s.weight?"·"+s.weight+"kg":"")}).join("、");
+}
+var WEEKLY_QUESTS=[
+ {key:"train3",title:"本週跟練 3 次",xp:80,stat:"strength",progress:function(mon){var n=S.workoutLogs.filter(function(w){return w.date>=mon&&w.date<=addDays(mon,6)}).length;return[Math.min(n,3),3]}},
+ {key:"water4",title:"喝水達標 4 天",xp:50,stat:"health",progress:function(mon){var n=0;for(var i=0;i<7;i++){var d=addDays(mon,i);if((S.water[d]||0)>=waterGoal())n++}return[Math.min(n,4),4]}},
+ {key:"protein4",title:"蛋白質達標 4 天",xp:50,stat:"health",progress:function(mon){var n=0;if(S.answers){var g=calc(S.answers).protein;for(var i=0;i<7;i++){if(proteinTotal(addDays(mon,i))>=g)n++}}return[Math.min(n,4),4]}},
+ {key:"weigh3",title:"紀錄體重 3 天",xp:40,stat:"discipline",progress:function(mon){var n=S.weights.filter(function(w){return w.date>=mon&&w.date<=addDays(mon,6)}).length;return[Math.min(n,3),3]}}
+];
+
+/* ============ 畫面：外框 ============ */
+var ui={tab:"today",quiz:null,confirmReset:false,weekdayDraft:null};
+var TABS=[["today","🏠","今日"],["train","🏋️","訓練"],["diet","🍗","飲食"],["track","📈","追蹤"],["settings","⚙️","設定"]];
+function renderTabs(){
+ $("#tabbar").innerHTML='<div class="tabbar-in">'+TABS.map(function(t){
+  return '<button class="tab'+(ui.tab===t[0]?" on":"")+'" data-action="tab" data-tab="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>';
+ }).join("")+"</div>";
+}
+function radarSVG(){
+ var v=statValues();var keys=Object.keys(STATS);
+ var cx=120,cy=104,R=70;
+ function pt(i,val){var ang=-Math.PI/2+i*2*Math.PI/5;return[cx+Math.cos(ang)*R*val/100,cy+Math.sin(ang)*R*val/100]}
+ var rings=[.33,.66,1].map(function(f){
+  return '<polygon points="'+keys.map(function(k,i){return pt(i,f*100).join(",")}).join(" ")+'" fill="none" stroke="#2c3138"/>';
+ }).join("");
+ var poly=keys.map(function(k,i){return pt(i,v[k]).join(",")}).join(" ");
+ var labels=keys.map(function(k,i){var p=pt(i,122);return '<text x="'+p[0]+'" y="'+p[1]+'" fill="#9aa3ad" font-size="12" text-anchor="middle" dominant-baseline="middle">'+STATS[k]+" "+v[k]+"</text>"}).join("");
+ return '<svg viewBox="0 0 240 208" width="100%" style="max-width:300px;display:block;margin:0 auto" role="img" aria-label="能力值雷達圖">'+rings+
+  '<polygon points="'+poly+'" fill="rgba(198,241,53,.28)" stroke="#c6f135" stroke-width="2"/>'+labels+"</svg>";
+}
+function headerHTML(){
+ var lv=levelInfo();
+ return '<div class="topbar"><div><div class="small dim">'+today()+" · "+WD[new Date().getDay()]+'</div>'+
+  '<h1>Day '+dayNumber()+'，繼續累積</h1>'+
+  '<div class="small dim" style="margin-top:5px">等級 '+lv.level+" · "+lv.xp+" XP · 連續 "+streak()+" 天</div></div>"+
+  '<div class="daybadge"><div class="n">'+streak()+'</div><div class="tiny dim">連續天數</div></div></div>'+
+  '<div class="card" style="padding:13px 16px"><div class="row small"><span class="grow"><b>Lv.'+lv.level+'</b> <span class="dim">距離下一級還差 '+(lv.need-lv.into)+' XP</span></span><span class="accent"><b>'+lv.into+" / "+lv.need+'</b></span></div>'+
+  '<div class="bar" style="margin-top:9px"><i style="width:'+lv.pct+'%"></i></div></div>';
+}
+function taskTitle(t,isRest){
+ if(t.kind==="training")return isRest?"休息日：伸展 10 分鐘或散步 20 分鐘":t.title;
+ return t.title;
+}
+function todayHTML(){
+ var a=S.answers,c=calc(a),d=today();
+ var tp=planForDate(d),plan=tp.plan,isRest=!plan;
+ var trainedToday=S.workoutLogs.some(function(w){return w.date===d});
+ var done=S.completions[d]||{};
+ var html=headerHTML();
+ /* 今日訓練 hero */
+ html+='<section class="card hero">';
+ if(plan){
+  html+='<div class="row"><span class="pill">'+(tp.postponed?"順延的訓練":"今日訓練")+'</span><span class="small dim">'+plan.weekdayLabel+" · 約 "+a.minutes+' 分鐘</span></div>'+
+   '<h2 style="font-size:26px;margin-top:10px">'+esc(plan.title)+'</h2>'+
+   '<p class="dim small" style="margin:6px 0 14px">'+plan.exercises.map(function(e){return esc(e.name)}).join("、")+"</p>";
+  if(S.followProgress&&S.followProgress.date===d&&!trainedToday)
+   html+='<button class="btn block" data-action="follow-resume">▶ 繼續上次跟練（進度有存）</button>';
+  else html+='<button class="btn block" data-action="follow-start" data-weekday="'+plan.weekday+'">'+(trainedToday?"✓ 今天已完成，再練一次":"▶ 開始跟練")+"</button>";
+  if(!trainedToday&&!tp.postponed)html+='<button class="btn ghost block" style="margin-top:9px" data-action="postpone">今天沒空，順延到明天</button>';
+ }else{
+  html+='<div class="row"><span class="pill grey">休息日</span>'+(tp.postponedFrom?'<span class="small dim">訓練已順延到明天</span>':"")+"</div>"+
+   '<h2 style="font-size:26px;margin-top:10px">好好恢復，明天再戰</h2>'+
+   '<p class="dim small" style="margin:6px 0 14px">休息日完成伸展／散步任務一樣算連續天數，不會斷。肌肉是在休息時長的。</p>'+
+   '<button class="btn block" data-action="goto" data-tab="train">看本週訓練表</button>';
+ }
+ html+="</section>";
+ /* 每日任務 */
+ html+='<section class="card"><div class="row"><h2 class="grow">每日任務</h2><span class="small dim">'+Object.keys(done).length+" / "+S.tasks.length+" 完成</span></div>";
+ S.tasks.forEach(function(t){
+  var isDone=!!done[t.id];
+  html+='<div class="task'+(isDone?" done":"")+'"><button class="check'+(isDone?" on":"")+'" data-action="task-toggle" data-id="'+t.id+'" aria-label="勾選任務">'+(isDone?"✓":"")+"</button>"+
+   '<div class="grow"><div class="t-title"><b>'+esc(taskTitle(t,isRest))+'</b></div><div class="tiny dim">'+STATS[t.stat]+(done[t.id]&&done[t.id].auto?" · 自動達標":"")+"</div></div>"+
+   '<input class="xp-input" type="number" min="0" max="500" value="'+t.xp+'" data-xp-for="'+t.id+'" aria-label="XP"><span class="tiny dim">XP</span>'+
+   '<button class="icon-btn" data-action="task-delete" data-id="'+t.id+'" aria-label="刪除任務">✕</button></div>';
+ });
+ html+='<div class="grid2" style="margin-top:14px"><input id="new-task-title" placeholder="新增任務，例如：讀書 20 分鐘" maxlength="40">'+
+  '<div class="row"><input id="new-task-xp" type="number" value="15" min="0" max="500" style="width:84px" aria-label="新任務 XP">'+
+  '<select id="new-task-stat" aria-label="能力" style="width:98px">'+Object.keys(STATS).map(function(k){return '<option value="'+k+'">'+STATS[k]+"</option>"}).join("")+"</select></div></div>"+
+  '<button class="btn ghost block" style="margin-top:10px" data-action="task-add">＋ 新增任務</button></section>';
+ /* 喝水 / 蛋白質 */
+ var w=S.water[d]||0,wg=waterGoal(),p=proteinTotal(d);
+ html+='<section class="card"><h2>喝水與蛋白質</h2>'+
+  '<div class="row" style="margin-top:12px"><span class="grow"><b>💧 喝水</b> <span class="dim small">'+w+" / "+wg+" ml</span></span>"+
+  '<button class="btn small-btn" data-action="water-add">+250ml</button><button class="btn ghost small-btn" data-action="water-undo">撤銷</button></div>'+
+  '<div class="bar" style="margin:9px 0 16px"><i style="width:'+clamp(w/wg*100,0,100)+'%"></i></div>'+
+  '<div class="row"><span class="grow"><b>🥚 蛋白質</b> <span class="dim small">'+p+" / "+c.protein+" g</span></span>"+
+  '<button class="btn ghost small-btn" data-action="protein-undo">撤銷</button></div>'+
+  '<div class="bar" style="margin:9px 0 12px"><i style="width:'+clamp(p/c.protein*100,0,100)+'%"></i></div>'+
+  '<div class="chips">'+[["雞胸",30],["茶葉蛋",7],["無糖豆漿",15],["希臘優格",17],["毛豆",14],["乳清",24],["豆腐",12],["牛奶",8]].map(function(f){
+   return '<button class="chip" data-action="protein-add" data-label="'+f[0]+'" data-g="'+f[1]+'">'+f[0]+" +"+f[1]+"g</button>"}).join("")+"</div>"+
+  ((S.protein[d]||[]).length?'<p class="tiny dim" style="margin:11px 0 0">今天吃了：'+S.protein[d].map(function(x){return esc(x.label)+" "+x.g+"g"}).join("、")+"</p>":"")+
+  "</section>";
+ /* 營養摘要 */
+ html+='<section class="card"><div class="row"><h2 class="grow">今日營養目標</h2><button class="btn ghost small-btn" data-action="goto" data-tab="diet">飲食範例</button></div>'+
+  '<div class="grid3" style="margin-top:13px">'+
+  [["熱量",c.calories+" kcal"],["蛋白質",c.protein+" g"],["碳水",c.carbs+" g"],["脂肪",c.fat+" g"],["TDEE",c.tdee+" kcal"],["預估變化",(c.weeklyChange>0?"+":"")+c.weeklyChange.toFixed(2)+" kg/週"]].map(function(x){
+   return '<div style="background:var(--surface2);border-radius:13px;padding:12px"><div class="tiny dim">'+x[0]+'</div><div style="font-weight:900;font-size:17px;margin-top:3px">'+x[1]+"</div></div>"}).join("")+
+  "</div></section>";
+ /* 能力值 */
+ html+='<section class="card"><h2>能力值</h2><p class="small dim" style="margin:2px 0 4px">完成任務與訓練會慢慢累積</p>'+radarSVG()+"</section>";
+ /* 週任務 */
+ var mon=mondayOf(d);
+ html+='<section class="card"><h2>週任務</h2><p class="small dim" style="margin:2px 0 6px">'+mon+" 這週</p>";
+ WEEKLY_QUESTS.forEach(function(q){
+  var pr=q.progress(mon),claimed=S.weeklyDone[mon]&&S.weeklyDone[mon][q.key],met=pr[0]>=pr[1];
+  html+='<div class="task"><div class="grow"><b>'+q.title+'</b><div class="tiny dim">'+pr[0]+" / "+pr[1]+" · "+q.xp+" XP</div>"+
+   '<div class="bar" style="margin-top:7px"><i style="width:'+(pr[0]/pr[1]*100)+'%"></i></div></div>'+
+   (claimed?'<span class="pill">已領取</span>':met?'<button class="btn small-btn" data-action="weekly-claim" data-key="'+q.key+'">領取</button>':'<span class="pill grey">進行中</span>')+"</div>";
+ });
+ html+="</section>";
+ /* 成就 */
+ html+='<section class="card"><div class="row"><h2 class="grow">成就徽章</h2><span class="small dim">'+Object.keys(S.achievements).length+" / "+ACHIEVEMENTS.length+"</span></div>"+
+  '<div class="badge-grid" style="margin-top:13px">'+ACHIEVEMENTS.map(function(a){
+   var on=!!S.achievements[a.key];
+   return '<div class="badge'+(on?" on":"")+'"><div class="ic">'+a.icon+'</div><div class="t">'+a.title+'</div><div class="tiny dim" style="margin-top:3px">'+a.desc+(on?"<br>"+S.achievements[a.key]:"")+"</div></div>";
+  }).join("")+"</div></section>";
+ return html;
+}
+function exerciseRow(ex,i){
+ var sug=suggestion(ex),last=lastText(ex.name);
+ return '<div class="ex"><div class="ex-idx">'+(i+1)+'</div><div class="grow">'+
+  '<div class="row"><b class="grow">'+esc(ex.name)+(ex.focus?' <span class="pill">加強</span>':"")+'</b><span class="small accent"><b>'+ex.sets+" 組 × "+esc(ex.reps)+"</b></span></div>"+
+  '<div class="tiny dim" style="margin-top:3px">休息 '+esc(ex.rest)+(ex.note?" · "+esc(ex.note):"")+"</div>"+
+  (last?'<div class="tiny" style="margin-top:3px">'+esc(last)+"</div>":"")+
+  (sug?'<div class="tiny '+sug.cls+'" style="margin-top:2px">'+esc(sug.t)+"</div>":"")+
+  '<button class="chip" style="margin-top:8px;min-height:36px;padding:5px 11px;font-size:13px" data-action="ex-swap" data-orig="'+esc(ex.originalName)+'" data-alt="'+esc(ex.alt)+'">⇄ 換成：'+esc(ex.alt)+"</button>"+
+  "</div></div>";
+}
+function trainHTML(){
+ var a=S.answers,week=weekPlan(),d=today(),todayWd=new Date().getDay();
+ var draft=ui.weekdayDraft||(S.selectedWeekdays||DEFAULT_WEEKDAYS[a.daysPerWeek]).slice();
+ var html='<div class="topbar"><div><h1>一週訓練表</h1><div class="small dim" style="margin-top:5px">每週 '+a.daysPerWeek+" 天 · 每次約 "+a.minutes+" 分鐘 · "+({gym:"健身房",dumbbell:"啞鈴",bodyweight:"徒手"})[a.equipment]+"</div></div></div>";
+ html+='<section class="card"><h2>訓練星期</h2><p class="small dim" style="margin:3px 0 11px">選 '+a.daysPerWeek+' 天（目前選了 '+draft.length+' 天），按套用後訓練表會跟著換。</p>'+
+  '<div class="chips">'+[1,2,3,4,5,6,0].map(function(wd){
+   return '<button class="chip'+(draft.indexOf(wd)>=0?" on":"")+'" data-action="weekday-toggle" data-wd="'+wd+'">'+WD[wd]+"</button>"}).join("")+"</div>"+
+  '<button class="btn block" style="margin-top:13px" data-action="weekday-apply" '+(draft.length===a.daysPerWeek?"":"disabled")+">套用訓練星期</button></section>";
+ week.forEach(function(day){
+  var isToday=day.weekday===todayWd;
+  var warm=warmupFor(day,a),cool=cooldownFor(day);
+  html+='<section class="card"'+(isToday?' style="border-color:#46541f"':"")+'>'+
+   '<div class="row"><span class="pill'+(isToday?"":" grey")+'">'+day.weekdayLabel+(isToday?" · 今天":"")+'</span><h2 class="grow" style="font-size:19px">'+esc(day.title)+"</h2></div>"+
+   '<p class="tiny dim" style="margin:10px 0 2px">熱身：'+esc(warm.title)+"（"+warm.steps.join("；")+"）</p>"+
+   day.exercises.map(exerciseRow).join("")+
+   '<p class="tiny dim" style="margin:10px 0 0">收操：'+cool.join("；")+"</p>"+
+   '<button class="btn '+(isToday?"":"ghost")+' block" style="margin-top:14px" data-action="follow-start" data-weekday="'+day.weekday+'">▶ 跟練這一天</button></section>';
+ });
+ html+='<div class="notice">動作做起來會痛就停，不要硬撐。重量選「最後 2 下吃力但動作不變形」的程度，穩定進步比一次衝太重重要。</div>';
+ return html;
+}
+function dietHTML(){
+ var a=S.answers,c=calc(a),d=today();
+ var sets=MEAL_SETS[a.diet];var set=sets[S.mealSetIdx%sets.length];
+ var html='<div class="topbar"><div><h1>飲食計畫</h1><div class="small dim" style="margin-top:5px">'+({omnivore:"葷食",vegetarian:"蛋奶素",vegan:"全素"})[a.diet]+(a.avoid?" · 避開："+esc(a.avoid):"")+"</div></div></div>";
+ html+='<section class="card hero"><div class="row"><div class="grow"><div class="small dim">每日熱量目標</div><div class="stat-num">'+c.calories+' <span style="font-size:15px">kcal</span></div></div>'+
+  '<span class="pill">BMI '+c.bmi.toFixed(1)+"</span></div>"+
+  '<div class="kv"><span class="dim">基礎代謝 BMR</span><b>'+c.bmr+" kcal</b></div>"+
+  '<div class="kv"><span class="dim">每日總消耗 TDEE</span><b>'+c.tdee+" kcal</b></div>"+
+  '<div class="kv"><span class="dim">蛋白質 / 碳水 / 脂肪</span><b>'+c.protein+"g / "+c.carbs+"g / "+c.fat+"g</b></div>"+
+  '<div class="kv"><span class="dim">預估每週變化</span><b>'+(c.weeklyChange>0?"+":"")+c.weeklyChange.toFixed(2)+" kg</b></div>"+
+  '<div class="kv"><span class="dim">到目標體重 '+a.targetWeight+" kg</span><b>"+(c.weeks?"約 "+c.weeks+" 週":"—（維持或方向不同）")+"</b></div>"+
+  (S.calorieAdj?'<div class="kv"><span class="dim">自適應調整</span><b>'+(S.calorieAdj>0?"+":"")+S.calorieAdj+" kcal</b></div>":"")+
+  (c.hitFloor?'<p class="small warn" style="margin:11px 0 0">⚠️ 計算出的熱量已碰到安全下限（'+c.floor+' kcal），不建議再吃更少；想加快進度請增加活動量。</p>':"")+
+  '<p class="tiny dim" style="margin:11px 0 0">以上是公式估算，不是醫療建議。身體不適、懷孕、哺乳或有慢性病，請先諮詢醫師或營養師。</p></section>';
+ html+='<section class="card"><div class="row"><h2 class="grow">一天吃法範例</h2><button class="btn ghost small-btn" data-action="meal-next">換一組</button></div>';
+ set.forEach(function(m){
+  html+='<div class="meal"><div class="row"><span class="pill">'+m.slot+'</span><b class="grow">'+esc(m.title)+'</b><span class="small dim">約 '+Math.round(c.calories*m.share)+' kcal</span></div>'+
+   '<p style="margin:8px 0 3px">'+esc(applyAvoid(m.items))+'</p><p class="tiny dim" style="margin:0">'+esc(m.tip)+"</p></div>";
+ });
+ html+="</section>";
+ /* 採買清單 */
+ var items=[];
+ set.forEach(function(m){applyAvoid(m.items).split("＋").forEach(function(x){x=x.trim();if(x&&items.indexOf(x)<0)items.push(x)})});
+ var checked=S.shopping[d+"-"+(S.mealSetIdx%sets.length)]||[];
+ html+='<section class="card"><h2>採買清單</h2><p class="small dim" style="margin:3px 0 6px">照這組範例買，買好打勾（'+checked.length+" / "+items.length+"）</p>"+
+  items.map(function(it){
+   var on=checked.indexOf(it)>=0;
+   return '<label class="shop-item'+(on?" done":"")+'"><input type="checkbox" data-shop="'+esc(it)+'" '+(on?"checked":"")+'><span>'+esc(it)+"</span></label>";
+  }).join("")+"</section>";
+ return html;
+}
+function avg7(list,endDate){
+ var vals=list.filter(function(w){return w.date<=endDate&&w.date>addDays(endDate,-7)}).map(function(w){return w.kg});
+ if(!vals.length)return null;
+ return vals.reduce(function(s,x){return s+x},0)/vals.length;
+}
+function adaptiveSuggestion(){
+ var a=S.answers;if(!a||S.weights.length<6)return null;
+ if(S.calDismissUntil&&today()<S.calDismissUntil)return null;
+ var sorted=S.weights.slice().sort(function(x,y){return x.date<y.date?-1:1});
+ var last=sorted[sorted.length-1].date;
+ if(diffDays(sorted[0].date,last)<13)return null;
+ var nowAvg=avg7(sorted,last),prevAvg=avg7(sorted,addDays(last,-7));
+ if(nowAvg==null||prevAvg==null)return null;
+ var perWeek=nowAvg-prevAvg;
+ if(a.goal==="lose"&&perWeek>-0.1)return{delta:-150,text:"最近 7 日平均體重幾乎沒降（"+(perWeek>0?"+":"")+perWeek.toFixed(2)+" kg/週）。建議每天少 150 kcal，或每天多走約 2000 步。",perWeek:perWeek};
+ if((a.goal==="muscle"||a.goal==="strength")&&perWeek<0.05)return{delta:150,text:"最近 7 日平均體重幾乎沒升（"+(perWeek>0?"+":"")+perWeek.toFixed(2)+" kg/週）。建議每天多吃 150 kcal，蛋白質先吃滿。",perWeek:perWeek};
+ return null;
+}
+function lineChart(points,unit){
+ if(points.length<2)return '<p class="small dim">再紀錄幾次就會出現趨勢圖。</p>';
+ var vals=points.map(function(p){return p.v});
+ var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
+ if(max-min<0.5){max+=0.25;min-=0.25}
+ var W=640,H=180,padL=8,padR=8,padT=14,padB=22;
+ function X(i){return padL+i*(W-padL-padR)/(points.length-1)}
+ function Y(v){return padT+(max-v)/(max-min)*(H-padT-padB)}
+ var path=points.map(function(p,i){return(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.v).toFixed(1)}).join(" ");
+ var dots=points.map(function(p,i){return '<circle cx="'+X(i)+'" cy="'+Y(p.v)+'" r="3.5" fill="#c6f135"/>'}).join("");
+ return '<svg viewBox="0 0 '+W+" "+H+'" width="100%" role="img" aria-label="趨勢圖">'+
+  '<path d="'+path+'" fill="none" stroke="#c6f135" stroke-width="2.5" stroke-linejoin="round"/>'+dots+
+  '<text x="'+padL+'" y="'+(H-4)+'" fill="#9aa3ad" font-size="12">'+points[0].d.slice(5)+" · "+points[0].v.toFixed(1)+unit+"</text>"+
+  '<text x="'+(W-padR)+'" y="'+(H-4)+'" fill="#9aa3ad" font-size="12" text-anchor="end">'+points[points.length-1].d.slice(5)+" · "+points[points.length-1].v.toFixed(1)+unit+"</text></svg>";
+}
+function trackHTML(){
+ var a=S.answers,d=today();
+ var sorted=S.weights.slice().sort(function(x,y){return x.date<y.date?-1:1});
+ var latest=sorted[sorted.length-1];
+ var a7=latest?avg7(sorted,latest.date):null;
+ var prev7=latest?avg7(sorted,addDays(latest.date,-7)):null;
+ var html='<div class="topbar"><div><h1>追蹤</h1><div class="small dim" style="margin-top:5px">看趨勢，不被單日水分嚇到</div></div></div>';
+ var sug=adaptiveSuggestion();
+ if(sug)html+='<div class="notice green"><b>熱量校正建議</b><br>'+esc(sug.text)+
+  '<div class="row" style="margin-top:12px"><button class="btn small-btn" data-action="cal-apply" data-delta="'+sug.delta+'">套用 '+(sug.delta>0?"+":"")+sug.delta+' kcal</button>'+
+  '<button class="btn ghost small-btn" data-action="cal-dismiss">先不要（7 天後再提醒）</button></div></div>';
+ html+='<section class="card"><h2>體重</h2>'+
+  '<div class="grid3" style="margin:13px 0">'+
+  '<div style="background:var(--surface2);border-radius:13px;padding:12px"><div class="tiny dim">最新</div><div style="font-weight:900;font-size:19px">'+(latest?latest.kg+" kg":"—")+"</div></div>"+
+  '<div style="background:var(--surface2);border-radius:13px;padding:12px"><div class="tiny dim">7 日平均</div><div style="font-weight:900;font-size:19px">'+(a7?a7.toFixed(1)+" kg":"—")+"</div></div>"+
+  '<div style="background:var(--surface2);border-radius:13px;padding:12px"><div class="tiny dim">週變化（平均）</div><div style="font-weight:900;font-size:19px">'+(a7!=null&&prev7!=null?((a7-prev7)>0?"+":"")+(a7-prev7).toFixed(2)+" kg":"—")+"</div></div></div>"+
+  lineChart(sorted.slice(-30).map(function(w){return{d:w.date,v:w.kg}}),"kg")+
+  '<div class="row" style="margin-top:13px"><div class="grow"><label for="weight-input">今天體重（kg）</label><input id="weight-input" type="number" step="0.1" min="30" max="300" placeholder="例如 68.5" value="'+(latest&&latest.date===d?latest.kg:"")+'"></div>'+
+  '<button class="btn" style="align-self:flex-end" data-action="weight-save">紀錄</button></div>'+
+  (sorted.length?'<div style="margin-top:12px">'+sorted.slice(-7).reverse().map(function(w){
+   return '<div class="kv"><span class="dim">'+w.date+"（"+WD[parseDate(w.date).getDay()]+"）</span><span><b>"+w.kg+' kg</b> <button class="icon-btn" style="width:34px;height:34px" data-action="weight-delete" data-date="'+w.date+'" aria-label="刪除">✕</button></span></div>';
+  }).join("")+"</div>":"")+"</section>";
+ /* 圍度 */
+ var ms=S.measures.slice().sort(function(x,y){return x.date<y.date?-1:1});
+ var lastM=ms[ms.length-1]||{};
+ html+='<section class="card"><h2>圍度（cm）</h2><p class="small dim" style="margin:3px 0 12px">腰圍最能反映體脂變化，建議每週量一次、同一時間量。</p>'+
+  '<div class="grid3">'+[["waist","腰圍"],["chest","胸圍"],["arm","手臂"],["hip","臀圍"],["thigh","大腿"]].map(function(f){
+   return '<div><label for="m-'+f[0]+'">'+f[1]+'</label><input id="m-'+f[0]+'" type="number" step="0.5" min="10" max="250" value="'+(lastM[f[0]]||"")+'" placeholder="cm"></div>';
+  }).join("")+"</div>"+
+  '<button class="btn ghost block" style="margin-top:13px" data-action="measure-save">紀錄今天圍度</button>'+
+  (ms.filter(function(m){return m.waist}).length>=2?'<h3 style="margin:16px 0 4px">腰圍趨勢</h3>'+lineChart(ms.filter(function(m){return m.waist}).slice(-20).map(function(m){return{d:m.date,v:m.waist}}),"cm"):"")+
+  "</section>";
+ /* 最佳成績 + 訓練量 */
+ var best={};
+ S.setRecords.forEach(function(r){
+  if(!best[r.exercise])best[r.exercise]={maxW:0,maxReps:0,best1rm:0,sets:0};
+  var b=best[r.exercise];b.sets++;
+  b.maxW=Math.max(b.maxW,r.weight||0);b.maxReps=Math.max(b.maxReps,r.reps||0);
+  if(r.weight)b.best1rm=Math.max(b.best1rm,Math.round(r.weight*(1+r.reps/30)));
+ });
+ var bestNames=Object.keys(best);
+ html+='<section class="card"><h2>各動作最佳成績</h2>';
+ if(!bestNames.length)html+='<p class="small dim" style="margin:8px 0 0">跟練時在休息畫面記下次數／重量，這裡就會出現你的最佳成績。</p>';
+ else html+='<table><tr><th>動作</th><th>最重</th><th>最多下</th><th>預估 1RM</th></tr>'+bestNames.map(function(n){
+   var b=best[n];return "<tr><td><b>"+esc(n)+"</b></td><td>"+(b.maxW?b.maxW+" kg":"—")+"</td><td>"+b.maxReps+" 下</td><td>"+(b.best1rm?b.best1rm+" kg":"—")+"</td></tr>";
+  }).join("")+"</table>";
+ var vols=S.workoutLogs.slice(-8);
+ if(vols.length){
+  var maxV=Math.max.apply(null,vols.map(function(w){return w.volume||1}));
+  html+='<h3 style="margin:18px 0 10px">最近訓練量</h3>'+vols.map(function(w){
+   return '<div class="row small" style="margin-bottom:8px"><span style="width:86px" class="dim">'+w.date.slice(5)+" "+esc(w.title.split(" ")[0])+'</span>'+
+    '<div class="bar grow"><i style="width:'+Math.max(4,(w.volume||0)/maxV*100)+'%"></i></div><span style="width:74px;text-align:right">'+Math.round(w.volume||0)+"</span></div>";
+  }).join("")+'<p class="tiny dim">訓練量 = 每組「次數 × 重量」加總（徒手動作以次數計），看長期有沒有慢慢往上。</p>';
+ }
+ html+="</section>";
+ /* 進度照片 */
+ html+='<section class="card"><h2>進度照片</h2>'+
+  '<p class="small dim" style="margin:3px 0 12px">照片只存在這台裝置的瀏覽器裡（會自動壓縮）。瀏覽器儲存空間有限（約 5MB），建議每 2–4 週拍一張就好，太多會存不下。</p>';
+ if(S.photos.length>=2){
+  var first=S.photos[0],last=S.photos[S.photos.length-1];
+  html+='<div class="photo-pair"><figure><img src="'+first.dataUrl+'" alt="第一張進度照片"><figcaption>第一張 · '+first.date+'</figcaption></figure>'+
+   '<figure><img src="'+last.dataUrl+'" alt="最新進度照片"><figcaption>最新 · '+last.date+"</figcaption></figure></div>";
+ }else if(S.photos.length===1){
+  html+='<div class="photo-pair"><figure><img src="'+S.photos[0].dataUrl+'" alt="進度照片"><figcaption>'+S.photos[0].date+"</figcaption></figure></div>";
+ }
+ html+='<label class="btn ghost block" style="margin-top:14px;cursor:pointer">＋ 上傳進度照片<input type="file" accept="image/*" id="photo-input" class="hidden"></label>';
+ if(S.photos.length)html+='<div style="margin-top:10px">'+S.photos.map(function(p){
+   return '<div class="kv"><span class="dim">'+p.date+'</span><button class="icon-btn" style="width:34px;height:34px" data-action="photo-delete" data-id="'+p.id+'" aria-label="刪除照片">✕</button></div>';
+  }).join("")+"</div>";
+ html+="</section>";
+ return html;
+}
+function settingsHTML(){
+ var html='<div class="topbar"><div><h1>設定</h1><div class="small dim" style="margin-top:5px">資料、備份與部署說明</div></div></div>';
+ html+='<div class="notice"><b>資料存在哪裡？</b><br>這是純前端版本，沒有後端、不用登入。你的測驗、打卡、成績與照片都存在<b>這台裝置的瀏覽器 localStorage</b>，重新整理不會消失；但換手機／換瀏覽器<b>不會自動同步</b>，清除瀏覽器資料也會一起清掉。搬資料請用下面的匯出／匯入 JSON。</div>';
+ html+='<section class="card"><h2>備份與搬移</h2>'+
+  '<button class="btn block" style="margin-top:13px" data-action="export-json">⬇ 匯出備份 JSON</button>'+
+  '<label class="btn ghost block" style="margin-top:10px;cursor:pointer">⬆ 匯入備份 JSON<input type="file" accept="application/json,.json" id="import-input" class="hidden"></label>'+
+  '<p class="tiny dim" style="margin:11px 0 0">匯入會覆蓋目前這台裝置上的全部資料，建議先匯出現在的備份再匯入。</p></section>';
+ html+='<section class="card"><h2>跟練偏好</h2>'+
+  '<div class="switch-row"><div><b>語音朗讀</b><div class="tiny dim">唸出動作名稱與休息結束提醒</div></div><button class="toggle'+(S.prefs.voice?" on":"")+'" data-action="pref-voice" aria-label="語音開關"></button></div>'+
+  '<div class="switch-row"><div><b>提示音</b><div class="tiny dim">休息倒數最後 3 秒嗶聲</div></div><button class="toggle'+(S.prefs.sound?" on":"")+'" data-action="pref-sound" aria-label="提示音開關"></button></div></section>';
+ html+='<section class="card"><h2>我的計畫</h2>'+
+  '<div class="kv"><span class="dim">目標</span><b>'+({lose:"減脂",muscle:"增肌",maintain:"維持體態",strength:"變強壯"})[S.answers.goal]+"</b></div>"+
+  '<div class="kv"><span class="dim">身高 / 體重</span><b>'+S.answers.height+" cm / "+S.answers.weight+" kg</b></div>"+
+  '<div class="kv"><span class="dim">每週訓練</span><b>'+S.answers.daysPerWeek+" 天 · 每次 "+S.answers.minutes+" 分鐘</b></div>"+
+  '<button class="btn ghost block" style="margin-top:14px" data-action="retake">重新測驗（紀錄會保留）</button></section>';
+ html+='<section class="card"><h2>放到 GitHub + Vercel</h2>'+
+  '<p class="small dim" style="margin:4px 0 0">這個網站就是一個 <code>index.html</code>，不需要建置指令、環境變數或後端。</p>'+
+  '<ol class="steps small">'+
+  '<li>在 GitHub 建一個新的 repo（例如 <code>fitness-plan</code>）。</li>'+
+  '<li>把這個 <code>index.html</code> 放進 repo 根目錄並 push。</li>'+
+  '<li>到 Vercel 按 <b>Add New → Project</b>，選剛剛那個 repo。</li>'+
+  '<li>Framework Preset 選 <b>Other</b>，Build Command 與 Output Directory 都留空，直接 Deploy。</li>'+
+  '<li>之後每次 push 到 GitHub，Vercel 會自動重新部署。</li></ol>'+
+  '<p class="tiny dim" style="margin:6px 0 0">注意：部署後的網址和現在這個頁面是不同來源，資料不會自動帶過去，先在這裡匯出 JSON，再到新網址匯入。</p></section>';
+ html+='<section class="card"><h2>危險區</h2>'+
+  (ui.confirmReset
+   ?'<p class="small warn" style="margin:8px 0 12px">確定要清除全部資料重新開始？這個動作無法復原。</p><div class="row"><button class="btn danger grow" data-action="reset-confirm">確定清除</button><button class="btn ghost grow" data-action="reset-cancel">取消</button></div>'
+   :'<button class="btn danger block" style="margin-top:13px" data-action="reset-ask">清除全部資料</button>')+"</section>";
+ return html;
+}
+/* ============ 14 題測驗 ============ */
+var QUIZ_STEPS=[
+ {key:"goal",title:"你的目標是什麼？",type:"single",options:[["lose","減脂","降低體脂、體重往下"],["muscle","增肌","增加肌肉量、體重往上"],["maintain","維持體態","保持現狀、變健康"],["strength","變強壯","力量優先、能舉更重"]]},
+ {key:"sex",title:"生理性別？",sub:"只用來估算基礎代謝",type:"single",options:[["male","男性"],["female","女性"],["other","不透露","熱量估算會取中間值"]]},
+ {key:"age",title:"年齡？",type:"number",unit:"歲",min:13,max:90,placeholder:"例如 25"},
+ {key:"height",title:"身高？",type:"number",unit:"cm",min:120,max:230,placeholder:"例如 172"},
+ {key:"weight",title:"目前體重？",type:"number",unit:"kg",min:30,max:300,step:"0.1",placeholder:"例如 68.5"},
+ {key:"targetWeight",title:"目標體重？",type:"number",unit:"kg",min:30,max:300,step:"0.1",placeholder:"例如 63"},
+ {key:"activity",title:"日常活動量？",sub:"不含刻意安排的訓練",type:"single",options:[["sedentary","久坐","辦公室工作、很少走動"],["light","輕度活動","每天走動、偶爾運動"],["moderate","中度活動","工作需要走動或常運動"],["active","高度活動","體力工作或幾乎天天動"],["very","非常高","重體力工作加高強度訓練"]]},
+ {key:"experience",title:"訓練經驗？",type:"single",options:[["beginner","新手","練不到 6 個月"],["intermediate","有基礎","穩定練了 6 個月以上"],["advanced","進階","練 2 年以上、熟悉主要動作"]]},
+ {key:"daysPerWeek",title:"每週想練幾天？",type:"single",options:[[2,"每週 2 天"],[3,"每週 3 天"],[4,"每週 4 天"],[5,"每週 5 天"],[6,"每週 6 天"]]},
+ {key:"minutes",title:"每次大約多久？",type:"single",options:[[20,"每次約 20 分鐘"],[30,"每次約 30 分鐘"],[45,"每次約 45 分鐘"],[60,"每次約 60 分鐘"],[75,"每次約 75 分鐘"]]},
+ {key:"equipment",title:"你有什麼器材？",type:"single",options:[["gym","健身房","槓鈴、器械、纜繩都有"],["dumbbell","啞鈴","在家有一對啞鈴"],["bodyweight","徒手","什麼器材都沒有"]]},
+ {key:"focus",title:"想加強哪個部位？",sub:"可複選，也可以都不選",type:"multi",options:[["chest","胸"],["back","背"],["legs","腿"],["glutes","臀"],["shoulders","肩"],["arms","手臂"],["core","核心"]]},
+ {key:"limitations",title:"身體有哪裡不舒服？",sub:"可複選，計畫會避開不適合的動作",type:"multi",options:[["knee","膝蓋"],["back","下背"],["shoulder","肩膀"],["wrist","手腕"],["none","都沒有"]]},
+ {key:"diet",title:"飲食偏好與忌口？",type:"diet",options:[["omnivore","葷食"],["vegetarian","蛋奶素"],["vegan","全素"]]}
+];
+function startQuiz(){
+ var init=S.answers||{};
+ ui.quiz={step:0,draft:{
+  goal:init.goal||null,sex:init.sex||null,age:init.age||"",height:init.height||"",
+  weight:init.weight||"",targetWeight:init.targetWeight||"",activity:init.activity||null,
+  experience:init.experience||null,daysPerWeek:init.daysPerWeek||null,minutes:init.minutes||null,
+  equipment:init.equipment||null,focus:(init.focus||[]).slice(),limitations:(init.limitations||[]).slice(),
+  diet:init.diet||null,avoid:init.avoid||""
+ },result:null};
+ renderQuiz();
+}
+function quizValid(step,d){
+ if(step.type==="single")return d[step.key]!=null;
+ if(step.type==="number"){var v=parseFloat(d[step.key]);return !isNaN(v)&&v>=step.min&&v<=step.max}
+ if(step.type==="multi")return true;
+ if(step.type==="diet")return !!d.diet;
+ return true;
+}
+function renderQuiz(){
+ var q=ui.quiz,root=$("#overlay-root");
+ if(!q){root.innerHTML="";return}
+ if(q.result){
+  var c=q.result;
+  root.innerHTML='<div class="overlay"><div class="overlay-in"><span class="pill">測驗完成</span>'+
+   '<h1 style="margin-top:14px">你的個人化計畫好了</h1>'+
+   '<section class="card hero" style="margin-top:18px">'+
+   '<div class="grid3">'+[["BMI",c.bmi.toFixed(1)],["BMR",c.bmr+" kcal"],["TDEE",c.tdee+" kcal"],["每日熱量",c.calories+" kcal"],["蛋白質",c.protein+" g"],["碳水 / 脂肪",c.carbs+"g / "+c.fat+"g"]].map(function(x){
+    return '<div style="background:var(--surface2);border-radius:13px;padding:12px"><div class="tiny dim">'+x[0]+'</div><div style="font-weight:900;font-size:17px;margin-top:3px">'+x[1]+"</div></div>"}).join("")+"</div>"+
+   '<p class="small dim" style="margin:14px 0 0">預估每週變化 '+(c.weeklyChange>0?"+":"")+c.weeklyChange.toFixed(2)+" kg"+(c.weeks?"，到目標體重約 "+c.weeks+" 週":"")+"。"+
+   (c.hitFloor?"熱量已碰到安全下限 "+c.floor+" kcal，不建議再吃更少。":"")+
+   '這些是公式估算、不是醫療建議，跑 1–2 週看體重趨勢再微調最準。</p></section>'+
+   '<button class="btn block" data-action="quiz-finish">開始使用</button></div></div>';
+  return;
+ }
+ var step=QUIZ_STEPS[q.step],d=q.draft;
+ var html='<div class="overlay"><div class="overlay-in">'+
+  '<div class="row"><span class="small dim grow">第 '+(q.step+1)+" / "+QUIZ_STEPS.length+' 題</span>'+
+  (S.answers?'<button class="btn ghost small-btn" data-action="quiz-close">先不改了</button>':"")+"</div>"+
+  '<div class="progress-dots"><i style="width:'+((q.step+1)/QUIZ_STEPS.length*100)+'%"></i></div>'+
+  '<h1>'+step.title+"</h1>"+(step.sub?'<p class="dim small" style="margin:7px 0 0">'+step.sub+"</p>":"")+
+  '<div style="margin-top:22px">';
+ if(step.type==="single"||step.type==="diet"){
+  html+=step.options.map(function(o){
+   var on=String(d[step.key])===String(o[0]);
+   return '<button class="opt'+(on?" on":"")+'" data-action="quiz-single" data-value="'+o[0]+'"><div class="t">'+o[1]+"</div>"+(o[2]?'<div class="s">'+o[2]+"</div>":"")+"</button>";
+  }).join("");
+ }
+ if(step.type==="number"){
+  html+='<div class="row"><input id="quiz-num" type="number" inputmode="decimal" step="'+(step.step||"1")+'" min="'+step.min+'" max="'+step.max+'" placeholder="'+step.placeholder+'" value="'+esc(d[step.key])+'" style="font-size:22px;padding:16px"><span class="dim" style="font-size:18px">'+step.unit+"</span></div>"+
+   '<p class="tiny dim" style="margin-top:9px">合理範圍 '+step.min+"–"+step.max+" "+step.unit+"</p>";
+ }
+ if(step.type==="multi"){
+  html+='<div class="chips">'+step.options.map(function(o){
+   var on=d[step.key].indexOf(o[0])>=0;
+   return '<button class="chip'+(on?" on":"")+'" style="padding:13px 19px;font-size:16px" data-action="quiz-multi" data-value="'+o[0]+'">'+o[1]+"</button>";
+  }).join("")+"</div>";
+ }
+ if(step.type==="diet"){
+  html+='<label for="quiz-avoid" style="margin-top:18px">忌口（選填，範例會自動替換）</label>'+
+   '<input id="quiz-avoid" placeholder="例如：不吃雞肉、牛肉、海鮮" value="'+esc(d.avoid)+'" maxlength="60">'+
+   '<div class="chips" style="margin-top:11px">'+["雞肉","牛肉","豬肉","海鮮","蛋","奶","堅果","辣"].map(function(k){
+    return '<button class="chip" data-action="quiz-avoid-chip" data-value="'+k+'">不吃'+k+"</button>"}).join("")+"</div>";
+ }
+ html+="</div>"+
+  '<div class="row" style="margin-top:26px">'+
+  (q.step>0?'<button class="btn ghost grow" data-action="quiz-back">上一題</button>':"")+
+  '<button class="btn grow" data-action="quiz-next" '+(quizValid(step,d)?"":"disabled")+">"+(q.step===QUIZ_STEPS.length-1?"看我的計畫":"下一題")+"</button></div>"+
+  (q.step===0&&!S.answers?'<p class="tiny dim" style="margin-top:18px;text-align:center">免費使用、不用註冊。資料只存在這台裝置的瀏覽器，換裝置不會同步（設定頁可匯出備份）。</p>':"")+
+  "</div></div>";
+ root.innerHTML=html;
+ var num=$("#quiz-num");
+ if(num){num.addEventListener("input",function(){d[step.key]=num.value;var btn=$('[data-action="quiz-next"]');if(btn)btn.disabled=!quizValid(step,d)});num.focus()}
+ var av=$("#quiz-avoid");
+ if(av)av.addEventListener("input",function(){d.avoid=av.value});
+}
+function finishQuizDraft(){
+ var d=ui.quiz.draft;
+ var answers={
+  goal:d.goal,sex:d.sex,age:+d.age,height:+d.height,weight:+d.weight,targetWeight:+d.targetWeight,
+  activity:d.activity,experience:d.experience,daysPerWeek:+d.daysPerWeek,minutes:+d.minutes,
+  equipment:d.equipment,focus:d.focus.slice(),
+  limitations:d.limitations.filter(function(x){return x!=="none"}),
+  diet:d.diet,avoid:(d.avoid||"").trim()
+ };
+ var isNew=!S.answers;
+ S.answers=answers;
+ if(!S.createdAt)S.createdAt=today();
+ S.quizDoneAt=today();
+ if(S.selectedWeekdays&&S.selectedWeekdays.length!==answers.daysPerWeek)S.selectedWeekdays=null;
+ ui.weekdayDraft=null;
+ save();
+ ui.quiz.result=calc(answers);
+ renderQuiz();
+ if(isNew)checkAchievements();
+}
+/* ============ 跟練模式 ============ */
+var F=null,wakeLock=null,audioCtx=null;
+function patternCat(p){
+ if(["pushH","pushV","chestIso","lateral","triceps"].indexOf(p)>=0)return"push";
+ if(["pullH","pullV","rearDelt","biceps"].indexOf(p)>=0)return"pull";
+ if(["squat","hinge","lunge","glute","calf"].indexOf(p)>=0)return"legs";
+ return"core";
+}
+function figureSVG(cat){
+ var stroke='stroke="#f2f4f1" stroke-width="9" stroke-linecap="round" fill="none"';
+ var accent='stroke="#c6f135" stroke-width="9" stroke-linecap="round" fill="none"';
+ var ground='<line x1="18" y1="178" x2="182" y2="178" stroke="#2c3138" stroke-width="4" stroke-linecap="round"/>';
+ var head=function(cx,cy){return '<circle cx="'+cx+'" cy="'+cy+'" r="14" fill="#f2f4f1"/>'};
+ var body="";
+ if(cat==="legs"){
+  body='<g><animateTransform attributeName="transform" type="translate" values="0 0;0 20;0 0" dur="1.8s" repeatCount="indefinite"/>'+
+   head(100,34)+'<line x1="100" y1="48" x2="94" y2="96" '+stroke+'/>'+
+   '<line x1="97" y1="60" x2="128" y2="78" '+accent+'/><line x1="97" y1="60" x2="70" y2="82" '+accent+'/>'+
+   '<path d="M94 96 L72 128 L74 172" '+stroke+'/><path d="M94 96 L118 128 L120 172" '+stroke+'/></g>';
+ }else if(cat==="push"){
+  body='<g><animateTransform attributeName="transform" type="translate" values="0 0;0 13;0 0" dur="1.7s" repeatCount="indefinite"/>'+
+   head(52,86)+'<line x1="64" y1="94" x2="128" y2="118" '+stroke+'/>'+
+   '<path d="M72 98 L66 138 L68 172" '+accent+'/>'+
+   '<path d="M128 118 L158 146 L172 172" '+stroke+'/><path d="M128 118 L146 150 L152 174" '+stroke+'/></g>';
+ }else if(cat==="pull"){
+  body=head(66,52)+'<line x1="76" y1="62" x2="112" y2="102" '+stroke+'/>'+
+   '<path d="M112 102 L96 140 L94 174" '+stroke+'/><path d="M112 102 L132 138 L136 174" '+stroke+'/>'+
+   '<g><animateTransform attributeName="transform" type="rotate" values="0 84 70;-38 84 70;0 84 70" dur="1.8s" repeatCount="indefinite"/>'+
+   '<path d="M84 70 L62 112 L78 140" '+accent+'/></g>'+
+   '<circle cx="80" cy="146" r="11" fill="#c6f135"/>';
+ }else if(cat==="core"){
+  body='<g><animateTransform attributeName="transform" type="translate" values="0 0;0 4;0 0" dur="1.2s" repeatCount="indefinite"/>'+
+   head(48,118)+'<line x1="60" y1="124" x2="126" y2="132" '+stroke+'/>'+
+   '<path d="M66 126 L62 158 L84 164" '+accent+'/>'+
+   '<path d="M126 132 L158 150 L176 166" '+stroke+'/><path d="M126 132 L150 158 L164 172" '+stroke+'/></g>';
+ }else if(cat==="cardio"){
+  body='<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="0.9s" repeatCount="indefinite"/>'+
+   head(100,36)+'<line x1="100" y1="50" x2="100" y2="104" '+stroke+'/>'+
+   '<g><animateTransform attributeName="transform" type="rotate" values="18 100 60;-52 100 60;18 100 60" dur="0.9s" repeatCount="indefinite"/><line x1="100" y1="60" x2="64" y2="88" '+accent+'/></g>'+
+   '<g><animateTransform attributeName="transform" type="rotate" values="-18 100 60;52 100 60;-18 100 60" dur="0.9s" repeatCount="indefinite"/><line x1="100" y1="60" x2="136" y2="88" '+accent+'/></g>'+
+   '<path d="M100 104 L76 140 L70 174" '+stroke+'/><path d="M100 104 L124 140 L130 174" '+stroke+'/></g>';
+ }else{ /* stretch */
+  body='<g><animateTransform attributeName="transform" type="rotate" values="-7 100 150;7 100 150;-7 100 150" dur="3.2s" repeatCount="indefinite"/>'+
+   head(100,36)+'<line x1="100" y1="50" x2="100" y2="108" '+stroke+'/>'+
+   '<path d="M100 62 L72 34" '+accent+'/><path d="M100 62 L128 34" '+accent+'/></g>'+
+   '<path d="M100 108 L84 142 L82 174" '+stroke+'/><path d="M100 108 L116 142 L118 174" '+stroke+'/>';
+ }
+ return '<svg viewBox="0 0 200 190" width="min(58vw,250px)" role="img" aria-label="動作示範動畫">'+ground+body+"</svg>";
+}
+function speak(text){
+ if(!S.prefs.voice||!("speechSynthesis" in window))return;
+ try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.lang="zh-TW";u.rate=1.05;speechSynthesis.speak(u)}catch(e){}
+}
+function beep(freq,dur){
+ if(!S.prefs.sound)return;
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=freq||880;o.connect(g);g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(.16,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.18));
+  o.start();o.stop(audioCtx.currentTime+(dur||.18));
+ }catch(e){}
+}
+function requestWake(){
+ if("wakeLock" in navigator){navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){})}
+}
+function releaseWake(){if(wakeLock){wakeLock.release().catch(function(){});wakeLock=null}}
+function startFollow(day,resume){
+ F={day:day,phase:"warmup",exIdx:0,setNo:1,secondsLeft:0,endAt:0,paused:false,
+    feel:null,recordSaved:true,sessionRecords:[],painAlert:false,startedAt:Date.now(),lastBeepSec:-1};
+ if(resume&&S.followProgress){
+  F.exIdx=clamp(S.followProgress.exIdx||0,0,day.exercises.length-1);
+  F.setNo=clamp(S.followProgress.setNo||1,1,day.exercises[F.exIdx].sets);
+  F.phase="set";
+ }else{
+  var warm=warmupFor(day,S.answers);
+  F.secondsLeft=warm.seconds;
+ }
+ requestWake();
+ renderFollow();
+ if(F.phase==="set")announceSet();
+ else speak("先熱身，"+warmupFor(day,S.answers).title);
+ startTimer();
+}
+function saveFollowProgress(){
+ if(!F)return;
+ S.followProgress={date:today(),weekday:F.day.weekday,title:F.day.title,exIdx:F.exIdx,setNo:F.setNo};
+ save();
+}
+function currentEx(){return F.day.exercises[F.exIdx]}
+function announceSet(){
+ var ex=currentEx();
+ speak(ex.name+"，第 "+F.setNo+" 組，"+ex.reps.replace("–","到"));
+}
+function startTimer(){
+ stopTimer();
+ F.timer=setInterval(function(){
+  if(!F||F.paused)return;
+  if(F.phase==="warmup"||F.phase==="rest"||F.phase==="cooldown"){
+   if(!F.endAt)return;
+   var left=Math.ceil((F.endAt-Date.now())/1000);
+   if(left!==F.secondsLeft){
+    F.secondsLeft=Math.max(0,left);
+    if(F.secondsLeft<=3&&F.secondsLeft>0&&F.lastBeepSec!==F.secondsLeft){F.lastBeepSec=F.secondsLeft;beep(880,.14)}
+    var el=$("#follow-count");
+    if(el){el.textContent=F.secondsLeft;el.classList.toggle("flash",F.secondsLeft<=3)}
+    if(F.secondsLeft<=0){beep(1320,.35);timerDone()}
+   }
+  }
+ },200);
+}
+function stopTimer(){if(F&&F.timer){clearInterval(F.timer);F.timer=null}}
+function setCountdown(sec){F.secondsLeft=sec;F.endAt=Date.now()+sec*1000;F.lastBeepSec=-1}
+function timerDone(){
+ if(!F)return;
+ if(F.phase==="warmup"){F.phase="set";F.setNo=1;F.exIdx=0;saveFollowProgress();renderFollow();announceSet()}
+ else if(F.phase==="rest"){nextAfterRest()}
+ else if(F.phase==="cooldown"){finishWorkout()}
+}
+function completeSet(){
+ var ex=currentEx();
+ F.phase="rest";F.feel=null;F.recordSaved=false;F.painAlert=false;
+ var isLast=F.exIdx===F.day.exercises.length-1&&F.setNo>=ex.sets;
+ F.restKind=isLast?"final":"normal";
+ setCountdown(isLast?0:ex.restSeconds);
+ saveFollowProgress();
+ renderFollow();
+ speak(isLast?"最後一組完成，記一下成績":"完成，休息 "+ex.restSeconds+" 秒");
+}
+function saveRecord(){
+ if(!F||F.recordSaved)return;
+ var ex=currentEx();
+ var repsEl=$("#rec-reps"),wEl=$("#rec-weight");
+ var reps=repsEl?parseInt(repsEl.value,10):NaN;
+ var weight=wEl?parseFloat(wEl.value):NaN;
+ if(isNaN(reps))reps=repsRange(ex.reps)[0];
+ var rec={date:today(),exercise:ex.name,pattern:ex.pattern,setNo:F.setNo,reps:clamp(reps,0,200),weight:isNaN(weight)?0:clamp(weight,0,500),feel:F.feel||"ok"};
+ S.setRecords.push(rec);F.sessionRecords.push(rec);F.recordSaved=true;save();
+}
+function nextAfterRest(){
+ saveRecord();
+ var ex=currentEx();
+ if(F.restKind==="final"){F.phase="cooldown";setCountdown(90);renderFollow();speak("進入收操，慢慢伸展");return}
+ if(F.setNo<ex.sets)F.setNo++;
+ else{F.exIdx++;F.setNo=1}
+ F.phase="set";saveFollowProgress();renderFollow();announceSet();
+}
+function jumpExercise(dir){
+ saveRecord();
+ var ni=clamp(F.exIdx+dir,0,F.day.exercises.length-1);
+ if(dir>0&&F.exIdx===F.day.exercises.length-1){F.phase="cooldown";setCountdown(90);renderFollow();return}
+ F.exIdx=ni;F.setNo=1;F.phase="set";saveFollowProgress();renderFollow();announceSet();
+}
+function finishWorkout(){
+ stopTimer();
+ var volume=F.sessionRecords.reduce(function(s,r){return s+r.reps*(r.weight||1)},0);
+ var sets=F.sessionRecords.length;
+ S.workoutLogs.push({date:today(),title:F.day.title,volume:volume,sets:sets});
+ S.followProgress=null;
+ var t=S.tasks.filter(function(x){return x.kind==="training"})[0];
+ if(t)completeTask(today(),t,false);
+ save();
+ F.phase="done";F.summary={volume:volume,sets:sets};
+ releaseWake();
+ renderFollow();
+ speak("訓練完成，辛苦了");
+ checkAchievements();
+}
+function exitFollow(){
+ if(F&&F.phase!=="done")saveFollowProgress();
+ stopTimer();releaseWake();
+ if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
+ F=null;$("#overlay-root").innerHTML="";render();
+}
+function followControlsHTML(){
+ return '<div class="controls">'+
+  '<button class="btn ghost small-btn" data-action="follow-prev">⏮ 上一個</button>'+
+  '<button class="btn ghost small-btn" data-action="follow-pause">'+(F.paused?"▶ 繼續":"⏸ 暫停")+"</button>"+
+  '<button class="btn ghost small-btn" data-action="follow-skip-ex">跳過動作 ⏭</button>'+
+  '<button class="btn ghost small-btn" data-action="follow-exit">離開</button></div>'+
+  '<div class="row" style="margin-top:12px;justify-content:center;gap:16px">'+
+  '<button class="chip'+(S.prefs.voice?" on":"")+'" data-action="pref-voice">🔊 語音 '+(S.prefs.voice?"開":"關")+"</button>"+
+  '<button class="chip'+(S.prefs.sound?" on":"")+'" data-action="pref-sound">🔔 提示音 '+(S.prefs.sound?"開":"關")+"</button></div>";
+}
+function renderFollow(){
+ if(!F)return;
+ var root=$("#overlay-root"),day=F.day;
+ var totalSets=day.exercises.reduce(function(s,e){return s+e.sets},0);
+ var doneSets=day.exercises.slice(0,F.exIdx).reduce(function(s,e){return s+e.sets},0)+(F.setNo-1);
+ var head='<div class="row"><span class="pill">'+esc(day.title)+'</span><span class="small dim grow" style="text-align:right">'+
+  (F.phase==="done"?"完成":"第 "+(F.exIdx+1)+" / "+day.exercises.length+" 個動作")+"</span></div>"+
+  '<div class="progress-dots"><i style="width:'+(F.phase==="done"?100:clamp(doneSets/Math.max(1,totalSets)*100,2,100))+'%"></i></div>';
+ var html='<div class="overlay"><div class="overlay-in follow">'+head;
+ if(F.paused&&F.phase!=="done"){
+  html+='<div style="text-align:center;padding:44px 0"><div class="big">暫停中</div><p class="dim">喘口氣，準備好再繼續</p>'+
+   '<button class="btn" style="margin-top:16px;padding:16px 42px" data-action="follow-pause">▶ 繼續</button></div>'+followControlsHTML();
+ }else if(F.phase==="warmup"){
+  var warm=warmupFor(day,S.answers);
+  html+='<div style="text-align:center"><div class="figwrap">'+figureSVG("cardio")+"</div>"+
+   '<div class="big">'+esc(warm.title)+'</div>'+
+   '<div class="huge" id="follow-count">'+F.secondsLeft+'</div><div class="dim small">秒</div></div>'+
+   '<section class="card" style="margin-top:16px">'+warm.steps.map(function(s,i){return '<div class="kv"><span class="dim">'+(i+1)+'</span><b style="text-align:left;flex:1">'+esc(s)+"</b></div>"}).join("")+"</section>"+
+   '<button class="btn block" data-action="follow-warmup-done">熱身好了，開始訓練</button>'+followControlsHTML();
+ }else if(F.phase==="set"){
+  var ex=currentEx(),cues=CUES[ex.pattern]||["","",""],sug=suggestion(ex),last=lastText(ex.name);
+  html+='<div style="text-align:center"><div class="figwrap">'+figureSVG(patternCat(ex.pattern))+"</div>"+
+   '<div class="big">'+esc(ex.name)+'</div>'+
+   '<div style="font-size:26px;font-weight:900;margin-top:8px">第 <span class="accent">'+F.setNo+" / "+ex.sets+'</span> 組 · <span class="accent">'+esc(ex.reps)+"</span></div>"+
+   (last?'<div class="small dim" style="margin-top:7px">'+esc(last)+"</div>":"")+
+   (sug?'<div class="small '+sug.cls+'" style="margin-top:3px">'+esc(sug.t)+"</div>":"")+"</div>"+
+   '<section class="card" style="margin-top:16px"><div class="kv"><span class="dim">要點</span><b style="text-align:left;flex:1">'+esc(cues[0])+"；"+esc(cues[1])+"</b></div>"+
+   '<div class="kv"><span class="dim">常見錯誤</span><b style="text-align:left;flex:1">'+esc(cues[2])+"</b></div>"+
+   (ex.note?'<div class="kv"><span class="dim">提醒</span><b style="text-align:left;flex:1" class="warn">'+esc(ex.note)+"</b></div>":"")+"</section>"+
+   '<button class="btn block" style="padding:19px;font-size:19px" data-action="follow-complete-set">✓ 完成這組</button>'+followControlsHTML();
+ }else if(F.phase==="rest"){
+  var ex2=currentEx(),range=repsRange(ex2.reps);
+  var nextLabel=F.restKind==="final"?"收操伸展":(F.setNo<ex2.sets?ex2.name+" 第 "+(F.setNo+1)+" 組":day.exercises[F.exIdx+1].name+" 第 1 組");
+  html+='<div style="text-align:center"><div class="small dim">'+esc(ex2.name)+" 第 "+F.setNo+' 組完成</div>'+
+   (F.restKind==="final"?'<div class="big" style="margin-top:14px">最後一組，記成績</div>'
+    :'<div class="huge'+(F.secondsLeft<=3?" flash":"")+'" id="follow-count">'+F.secondsLeft+'</div><div class="dim small">休息秒數 · 下一個：'+esc(nextLabel)+"</div>")+"</div>"+
+   '<section class="card" style="margin-top:18px"><h3>這組成績</h3>'+
+   '<div class="grid2" style="margin-top:12px"><div><label for="rec-reps">實際次數</label><input id="rec-reps" type="number" inputmode="numeric" min="0" max="200" value="'+range[1]+'"></div>'+
+   '<div><label for="rec-weight">重量 kg（徒手填 0）</label><input id="rec-weight" type="number" inputmode="decimal" min="0" max="500" step="0.5" placeholder="0"></div></div>'+
+   '<div class="chips" style="margin-top:14px">'+[["easy","太輕鬆"],["ok","剛好"],["hard","太難"],["pain","會痛"]].map(function(f){
+     return '<button class="chip feel'+(F.feel===f[0]?" on":"")+'" data-action="follow-feel" data-feel="'+f[0]+'">'+f[1]+"</button>"}).join("")+"</div>"+
+   (F.painAlert?'<div class="notice" style="margin:14px 0 0"><b>⚠️ 會痛就先停。</b>不要硬撐這個動作：可以降階（換替代動作：'+esc(ex2.alt)+'）、減輕重量，或直接結束今天訓練。持續疼痛請就醫檢查。'+
+     '<div class="row" style="margin-top:11px"><button class="btn ghost small-btn grow" data-action="follow-skip-ex">跳過這個動作</button><button class="btn danger small-btn grow" data-action="follow-end-now">結束訓練</button></div></div>':"")+
+   "</section>"+
+   (F.restKind==="final"
+    ?'<button class="btn block" style="padding:17px;font-size:17px" data-action="follow-rest-next">記錄並進收操</button>'
+    :'<div class="row"><button class="btn ghost" data-action="follow-rest-minus">−15 秒</button><button class="btn grow" style="padding:16px" data-action="follow-rest-next">開始下一組</button><button class="btn ghost" data-action="follow-rest-plus">+15 秒</button></div>')+
+   followControlsHTML();
+ }else if(F.phase==="cooldown"){
+  var cool=cooldownFor(day);
+  html+='<div style="text-align:center"><div class="figwrap">'+figureSVG("stretch")+"</div>"+
+   '<div class="big">收操伸展</div><div class="huge" id="follow-count">'+F.secondsLeft+'</div><div class="dim small">秒</div></div>'+
+   '<section class="card" style="margin-top:16px">'+cool.map(function(s,i){return '<div class="kv"><span class="dim">'+(i+1)+'</span><b style="text-align:left;flex:1">'+esc(s)+"</b></div>"}).join("")+"</section>"+
+   '<button class="btn block" data-action="follow-cooldown-done">收操完成</button>'+followControlsHTML();
+ }else if(F.phase==="done"){
+  html+='<div style="text-align:center;padding-top:36px"><div style="font-size:72px">🎉</div>'+
+   '<div class="big" style="margin-top:10px">訓練完成！</div>'+
+   '<p class="dim" style="margin:12px 0 4px">完成 '+F.summary.sets+" 組 · 訓練量 "+Math.round(F.summary.volume)+"<br>今日訓練任務已自動打卡領 XP</p>"+
+   '<p class="accent"><b>等級 '+levelInfo().level+" · 連續 "+streak()+" 天</b></p>"+
+   '<button class="btn block" style="margin-top:22px;padding:17px" data-action="follow-exit">回今日頁</button></div>';
+ }
+ html+="</div></div>";
+ root.innerHTML=html;
+}
+/* ============ 主渲染與事件 ============ */
+function render(){
+ renderTabs();
+ var app=$("#app");
+ if(!S.answers){app.innerHTML='<div style="text-align:center;padding:60px 10px"><div style="font-size:60px">🏋️</div><h1 style="margin-top:14px">個人化健身計畫</h1><p class="dim">回答 14 個問題，馬上產生你的訓練與飲食計畫。</p><button class="btn" data-action="retake">開始測驗</button></div>';return}
+ syncAutoTasks();
+ app.innerHTML=ui.tab==="today"?todayHTML():ui.tab==="train"?trainHTML():ui.tab==="diet"?dietHTML():ui.tab==="track"?trackHTML():settingsHTML();
+ bindDynamicInputs();
+}
+function bindDynamicInputs(){
+ $$("[data-xp-for]").forEach(function(inp){
+  inp.addEventListener("change",function(){
+   var t=S.tasks.filter(function(x){return x.id===inp.getAttribute("data-xp-for")})[0];
+   if(t){t.xp=clamp(parseInt(inp.value,10)||0,0,500);save();toast("任務 XP 已更新為 "+t.xp)}
+  });
+ });
+ $$("[data-shop]").forEach(function(cb){
+  cb.addEventListener("change",function(){
+   var key=today()+"-"+(S.mealSetIdx%MEAL_SETS[S.answers.diet].length);
+   var list=S.shopping[key]||[];var item=cb.getAttribute("data-shop");
+   if(cb.checked&&list.indexOf(item)<0)list.push(item);
+   if(!cb.checked)list=list.filter(function(x){return x!==item});
+   S.shopping[key]=list;save();render();
+  });
+ });
+ var photo=$("#photo-input");
+ if(photo)photo.addEventListener("change",function(){if(photo.files[0])handlePhoto(photo.files[0])});
+ var imp=$("#import-input");
+ if(imp)imp.addEventListener("change",function(){if(imp.files[0])handleImport(imp.files[0])});
+}
+function handlePhoto(file){
+ var reader=new FileReader();
+ reader.onload=function(){
+  var img=new Image();
+  img.onload=function(){
+   var scale=Math.min(1,800/Math.max(img.width,img.height));
+   var canvas=document.createElement("canvas");
+   canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+   canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+   var dataUrl=canvas.toDataURL("image/jpeg",0.72);
+   S.photos.push({id:uid(),date:today(),dataUrl:dataUrl});
+   if(save()){toast("進度照片已存（只在這台裝置）");render()}
+   else{S.photos.pop()}
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+}
+function exportJSON(){
+ var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="fitness-plan-backup-"+today()+".json";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+ toast("備份已下載，換裝置時在設定頁匯入");
+}
+function handleImport(file){
+ var reader=new FileReader();
+ reader.onload=function(){
+  try{
+   var p=JSON.parse(reader.result);
+   if(!p||typeof p!=="object"||!("answers" in p))throw new Error("格式不對");
+   S=Object.assign(defaultState(),p);
+   S.prefs=Object.assign({voice:false,sound:true},p.prefs||{});
+   if(!save())return;
+   ui.tab="today";ui.weekdayDraft=null;
+   render();toast("匯入成功，資料已還原");
+  }catch(e){toast("匯入失敗：這不是有效的備份 JSON")}
+ };
+ reader.readAsText(file);
+}
+document.addEventListener("click",function(e){
+ var el=e.target.closest("[data-action]");if(!el)return;
+ var act=el.getAttribute("data-action"),d=today();
+ switch(act){
+  case "tab":case "goto":ui.tab=el.getAttribute("data-tab");ui.weekdayDraft=null;render();window.scrollTo(0,0);break;
+  case "retake":startQuiz();break;
+  case "quiz-close":ui.quiz=null;renderQuiz();render();break;
+  case "quiz-single":{
+   var step=QUIZ_STEPS[ui.quiz.step];var v=el.getAttribute("data-value");
+   ui.quiz.draft[step.key]=(step.key==="daysPerWeek"||step.key==="minutes")?+v:v;
+   renderQuiz();break}
+  case "quiz-multi":{
+   var st=QUIZ_STEPS[ui.quiz.step],val=el.getAttribute("data-value"),arr=ui.quiz.draft[st.key];
+   if(val==="none")ui.quiz.draft[st.key]=arr.indexOf("none")>=0?[]:["none"];
+   else{
+    arr=arr.filter(function(x){return x!=="none"});
+    if(arr.indexOf(val)>=0)arr=arr.filter(function(x){return x!==val});else arr.push(val);
+    ui.quiz.draft[st.key]=arr;
+   }
+   renderQuiz();break}
+  case "quiz-avoid-chip":{
+   var k=el.getAttribute("data-value"),cur=ui.quiz.draft.avoid||"";
+   if(cur.indexOf(k)<0)ui.quiz.draft.avoid=(cur?cur+"、":"")+k;
+   renderQuiz();break}
+  case "quiz-back":ui.quiz.step--;renderQuiz();break;
+  case "quiz-next":{
+   var s2=QUIZ_STEPS[ui.quiz.step];
+   if(s2.type==="number")ui.quiz.draft[s2.key]=$("#quiz-num").value;
+   if(s2.type==="diet"&&$("#quiz-avoid"))ui.quiz.draft.avoid=$("#quiz-avoid").value;
+   if(!quizValid(s2,ui.quiz.draft)){toast("請填合理範圍內的值");break}
+   if(ui.quiz.step===QUIZ_STEPS.length-1)finishQuizDraft();
+   else{ui.quiz.step++;renderQuiz()}
+   break}
+  case "quiz-finish":ui.quiz=null;renderQuiz();ui.tab="today";render();checkAchievements();break;
+  case "task-toggle":{
+   var t=S.tasks.filter(function(x){return x.id===el.getAttribute("data-id")})[0];if(!t)break;
+   if(S.completions[d]&&S.completions[d][t.id])uncompleteTask(d,t.id);
+   else{completeTask(d,t,false);toast("+"+t.xp+" XP · "+taskTitle(t,!planForDate(d).plan))}
+   render();checkAchievements();break}
+  case "task-delete":
+   S.tasks=S.tasks.filter(function(x){return x.id!==el.getAttribute("data-id")});save();render();break;
+  case "task-add":{
+   var title=$("#new-task-title").value.trim();if(!title){toast("先輸入任務名稱");break}
+   S.tasks.push({id:uid(),title:title,xp:clamp(parseInt($("#new-task-xp").value,10)||15,0,500),stat:$("#new-task-stat").value,kind:"normal"});
+   save();render();toast("任務已新增");break}
+  case "water-add":
+   S.water[d]=(S.water[d]||0)+250;save();syncAutoTasks();render();checkAchievements();
+   if(S.water[d]>=waterGoal())toast("💧 喝水達標，任務自動完成");
+   break;
+  case "water-undo":
+   S.water[d]=Math.max(0,(S.water[d]||0)-250);save();syncAutoTasks();render();break;
+  case "protein-add":
+   if(!S.protein[d])S.protein[d]=[];
+   S.protein[d].push({label:el.getAttribute("data-label"),g:+el.getAttribute("data-g")});
+   save();syncAutoTasks();render();checkAchievements();
+   if(proteinTotal(d)>=calc(S.answers).protein)toast("🥚 蛋白質達標，任務自動完成");
+   break;
+  case "protein-undo":
+   if(S.protein[d]&&S.protein[d].length)S.protein[d].pop();
+   save();syncAutoTasks();render();break;
+  case "weekly-claim":{
+   var mon=mondayOf(d),q=WEEKLY_QUESTS.filter(function(x){return x.key===el.getAttribute("data-key")})[0];
+   if(!S.weeklyDone[mon])S.weeklyDone[mon]={};
+   S.weeklyDone[mon][q.key]={xp:q.xp,stat:q.stat,title:q.title};save();render();
+   toast("週任務完成 +"+q.xp+" XP");checkAchievements();break}
+  case "postpone":{
+   var plan=planForDate(d).plan;if(!plan)break;
+   S.postponement={fromDate:d,toDate:addDays(d,1),weekday:plan.weekday,title:plan.title};
+   save();render();toast("已順延到明天，今天好好休息");break}
+  case "weekday-toggle":{
+   var wd=+el.getAttribute("data-wd");
+   if(!ui.weekdayDraft)ui.weekdayDraft=(S.selectedWeekdays||DEFAULT_WEEKDAYS[S.answers.daysPerWeek]).slice();
+   if(ui.weekdayDraft.indexOf(wd)>=0)ui.weekdayDraft=ui.weekdayDraft.filter(function(x){return x!==wd});
+   else ui.weekdayDraft.push(wd);
+   render();break}
+  case "weekday-apply":
+   S.selectedWeekdays=ui.weekdayDraft.slice();ui.weekdayDraft=null;save();render();toast("訓練星期已更新");break;
+  case "ex-swap":{
+   var orig=el.getAttribute("data-orig"),alt=el.getAttribute("data-alt");
+   if(S.exercisePrefs[orig]===alt)delete S.exercisePrefs[orig];
+   else S.exercisePrefs[orig]=alt;
+   save();render();toast("已換成「"+alt+"」，之後都會記住");break}
+  case "meal-next":
+   S.mealSetIdx=(S.mealSetIdx+1)%MEAL_SETS[S.answers.diet].length;save();render();break;
+  case "weight-save":{
+   var kg=parseFloat($("#weight-input").value);
+   if(isNaN(kg)||kg<30||kg>300){toast("請輸入合理體重");break}
+   S.weights=S.weights.filter(function(w){return w.date!==d});
+   S.weights.push({date:d,kg:kg});save();render();toast("體重已紀錄");checkAchievements();break}
+  case "weight-delete":
+   S.weights=S.weights.filter(function(w){return w.date!==el.getAttribute("data-date")});save();render();break;
+  case "measure-save":{
+   var m={date:d},has=false;
+   ["waist","chest","arm","hip","thigh"].forEach(function(f){
+    var v=parseFloat($("#m-"+f).value);if(!isNaN(v)&&v>=10&&v<=250){m[f]=v;has=true}
+   });
+   if(!has){toast("至少填一個圍度");break}
+   S.measures=S.measures.filter(function(x){return x.date!==d});
+   S.measures.push(m);save();render();toast("圍度已紀錄");break}
+  case "photo-delete":
+   S.photos=S.photos.filter(function(p){return p.id!==el.getAttribute("data-id")});save();render();break;
+  case "cal-apply":
+   S.calorieAdj=clamp(S.calorieAdj+(+el.getAttribute("data-delta")),-600,600);
+   S.calDismissUntil=addDays(d,14);save();render();toast("熱量目標已調整");break;
+  case "cal-dismiss":
+   S.calDismissUntil=addDays(d,7);save();render();break;
+  case "export-json":exportJSON();break;
+  case "pref-voice":S.prefs.voice=!S.prefs.voice;save();if(F)renderFollow();else render();if(S.prefs.voice)speak("語音已開啟");break;
+  case "pref-sound":S.prefs.sound=!S.prefs.sound;save();if(F)renderFollow();else render();if(S.prefs.sound)beep(880,.15);break;
+  case "reset-ask":ui.confirmReset=true;render();break;
+  case "reset-cancel":ui.confirmReset=false;render();break;
+  case "reset-confirm":
+   S=defaultState();save();ui.confirmReset=false;ui.tab="today";render();startQuiz();toast("已清除，重新開始");break;
+  /* 跟練 */
+  case "follow-start":{
+   var wd2=+el.getAttribute("data-weekday");
+   var day=weekPlan().filter(function(x){return x.weekday===wd2})[0];
+   if(day)startFollow(day,false);
+   break}
+  case "follow-resume":{
+   var tp=planForDate(d);
+   if(tp.plan)startFollow(tp.plan,true);
+   break}
+  case "follow-complete-set":completeSet();break;
+  case "follow-rest-next":nextAfterRest();break;
+  case "follow-rest-plus":F.endAt+=15000;F.secondsLeft+=15;renderFollow();break;
+  case "follow-rest-minus":F.endAt-=15000;F.secondsLeft=Math.max(1,F.secondsLeft-15);renderFollow();break;
+  case "follow-feel":
+   F.feel=el.getAttribute("data-feel");
+   F.painAlert=F.feel==="pain";
+   renderFollow();break;
+  case "follow-pause":
+   F.paused=!F.paused;
+   if(!F.paused&&(F.phase==="warmup"||F.phase==="rest"||F.phase==="cooldown"))F.endAt=Date.now()+F.secondsLeft*1000;
+   renderFollow();break;
+  case "follow-prev":if(F.phase!=="warmup")jumpExercise(-1);break;
+  case "follow-skip-ex":jumpExercise(1);break;
+  case "follow-end-now":saveRecord();F.phase="cooldown";setCountdown(60);renderFollow();break;
+  case "follow-warmup-done":F.phase="set";F.exIdx=0;F.setNo=1;saveFollowProgress();renderFollow();announceSet();break;
+  case "follow-cooldown-done":finishWorkout();break;
+  case "follow-exit":exitFollow();checkAchievements();break;
+ }
+});
+/* 啟動 */
+render();
+if(!S.answers)startQuiz();
+else checkAchievements();
+</script>
+</body>
+</html>
