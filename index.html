@@ -108,6 +108,13 @@ code{background:var(--surface2);border:1px solid var(--border);border-radius:6px
 .hidden{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#101214">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reset健身">
+<link rel="apple-touch-icon" href="icon.svg">
 </head>
 <body>
 <main class="wrap" id="app"></main>
@@ -1352,6 +1359,11 @@ document.addEventListener("click",function(e){
 render();
 if(!S.answers)startQuiz();
 else checkAchievements();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
 </script>
 </body>
 </html>
