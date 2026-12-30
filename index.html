@@ -1673,7 +1673,7 @@ function renderFollow(){
 /* ============ AI 助手（本機智慧排課） ============
    純前端規則推理：解析中文需求 + 測驗資料 + 最近紀錄，在本機產生今日課表。
    不連雲端、不需 API key、不上傳任何資料。 */
-var AI_CHIPS=["今天只有 20 分鐘","腿很痠，避開腿","在家徒手練胸","今天很累，輕鬆一點","想加強手臂","不要深蹲","明天要比賽，今天別太操"];
+var AI_CHIPS=["今天只有 20 分鐘","腿很痠，避開腿","在家徒手練胸","今天很累，輕鬆一點","想加強手臂","不要深蹲","明天要比賽，今天別太操","隨便你排"];
 var AI_PART_LABEL={chest:"胸",back:"背",legs:"腿",glutes:"臀",shoulders:"肩",arms:"手臂",core:"核心",full:"全身",upper:"上肢",push:"推（胸肩三頭）",pull:"拉（背二頭）"};
 var AI_PATTERN_PART={pushH:"chest",chestIso:"chest",pushV:"shoulders",lateral:"shoulders",rearDelt:"shoulders",
  pullV:"back",pullH:"back",biceps:"arms",triceps:"arms",squat:"legs",hinge:"legs",lunge:"legs",glute:"glutes",calf:"legs",core:"core",cardio:"cardio",stretch:"stretch"};
@@ -1760,21 +1760,29 @@ function aiPlanPart(plan){
  Object.keys(count).forEach(function(p){if(count[p]>bn){bn=count[p];best=p}});
  return best;
 }
-/* ---- 中文需求解析 ---- */
+/* ---- 中文需求解析 ----
+   口語優先：單字訊號（胸/腿/累/痠/排…）、同義詞、簡體/錯字都認。
+   永遠回傳 spec（空字串除外）：完全抓不到時 fallback=true，
+   由 aiSend 依原課表直接排一份，絕不走聽不懂的死路。 */
 function aiParse(text){
- var t=String(text||"").trim();
- if(!t)return null;
- var spec={raw:t,minutes:null,equipment:null,targets:[],avoidParts:[],avoidPatterns:[],
+ var raw=String(text||"").trim();
+ if(!raw)return null;
+ var t=raw.toLowerCase().replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)});
+ var simp={练:"練",帮:"幫",随:"隨",时:"時",间:"間",钟:"鐘",没:"沒",轻:"輕",松:"鬆",伤:"傷",酸:"痠",哑:"啞",铃:"鈴",减:"減",这:"這",个:"個",点:"點",还:"還",给:"給",说:"說",运:"運",动:"動",训:"訓",课:"課",选:"選",开:"開",头:"頭",脚:"腳",后:"後",里:"裡",边:"邊",长:"長",强:"強",壮:"壯",饿:"餓",觉:"覺",么:"麼",为:"為",对:"對",过:"過",来:"來",会:"會",让:"讓",听:"聽",懂:"懂",话:"話",样:"樣",现:"現",体:"體",气:"氣",电:"電",脑:"腦"};
+ t=t.split("").map(function(c){return simp[c]||c}).join("");
+ var spec={raw:raw,minutes:null,equipment:null,targets:[],avoidParts:[],avoidPatterns:[],
   avoidNames:[],avoidLabels:[],pain:[],painLabels:[],severe:false,
-  intensity:null,type:null,tomorrow:false,advice:false};
+  intensity:null,type:null,tomorrow:false,advice:false,
+  understood:[],fallback:false,keepOriginal:false,noCardio:false,goalHint:null,relativeMinutes:0};
  var signal=0;
+ function note(label){signal++;if(label&&spec.understood.indexOf(label)<0)spec.understood.push(label)}
  function addAvoidPart(p,label){
   if(spec.avoidParts.indexOf(p)<0)spec.avoidParts.push(p);
   var dup=spec.avoidLabels.some(function(l){return l.indexOf(AI_PART_LABEL[p])===0});
   if(label&&!dup)spec.avoidLabels.push(label);
  }
  function addAvoidPattern(p,label,nameKw){
-  if(spec.avoidPatterns.indexOf(p)<0)spec.avoidPatterns.push(p);
+  if(p&&spec.avoidPatterns.indexOf(p)<0)spec.avoidPatterns.push(p);
   if(nameKw&&spec.avoidNames.indexOf(nameKw)<0)spec.avoidNames.push(nameKw);
   if(label&&spec.avoidLabels.indexOf(label)<0)spec.avoidLabels.push(label);
  }
@@ -1785,78 +1793,128 @@ function aiParse(text){
   (names||[]).forEach(function(n){if(spec.avoidNames.indexOf(n)<0)spec.avoidNames.push(n)});
   if(spec.avoidLabels.indexOf(label+"相關動作")<0)spec.avoidLabels.push(label+"相關動作");
  }
- /* 時間 */
- var m=t.match(/(\d+)\s*(?:分鐘|分)/);
- if(/一個半小時/.test(t)){spec.minutes=90;signal++}
- else if(/半小時/.test(t)){spec.minutes=30;signal++}
- else if(/(?:兩|2)\s*小時/.test(t)){spec.minutes=120;signal++}
- else if(/(?:一|1)\s*小時/.test(t)){spec.minutes=60;signal++}
- else if(m){spec.minutes=clamp(parseInt(m[1],10),5,180);signal++}
- /* 器材 / 地點 */
- if(/啞鈴/.test(t)){spec.equipment="dumbbell";signal++}
- else if(/健身房|槓鈴|器械/.test(t)){spec.equipment="gym";signal++}
- else if(/徒手|沒器材|無器材|不用器材|在家|家裡/.test(t)){spec.equipment="bodyweight";signal++}
- /* 明天有事 */
- if(/明天/.test(t)&&/比賽|考試|有事|早起|面試|比賽日/.test(t)){spec.tomorrow=true;spec.intensity="easy";signal++}
- if(/保留體力|別太操|不要太操|別操太兇/.test(t)){spec.tomorrow=true;spec.intensity="easy";signal++}
- /* 類型 */
- if(/伸展|拉筋|瑜伽|放鬆|恢復日|恢復一下/.test(t)){spec.type="recovery";signal++}
- else if(/有氧|跑步|快走|燃脂/.test(t)){spec.type="cardio";signal++}
- /* 狀態 / 強度 */
- if(/很累|沒睡好|睡不好|疲勞|好累|累爆|輕鬆|慢慢來|狀態不好/.test(t)){spec.intensity="easy";signal++}
- if(/爆汗|操一點|強度高|狠一點|全力|挑戰一下|再操/.test(t)){spec.intensity="hard";signal++}
- if(/避開什麼|不要練什麼|休息哪|該避開/.test(t)){spec.advice=true;signal++}
- /* 避開 / 不要 + 部位或動作（同時遮罩，避免誤判成想練） */
  var masked=t;
- var PART_KW=[["下肢","legs"],["手臂","arms"],["核心","core"],["腹肌","core"],["屁股","glutes"],
-  ["腿","legs"],["胸","chest"],["背","back"],["肩","shoulders"],["臀","glutes"],["肚子","core"]];
- var ACTION_KW=[["深蹲","squat"],["弓箭步","lunge"],["分腿蹲","lunge"],["硬舉","hinge"],
-  ["伏地挺身","pushH"],["臥推","pushH"],["肩推","pushV"],["引體向上","pullV"],["下拉","pullV"],
-  ["划船","pullH"],["臀推","glute"],["提踵","calf"],["平板","core"],["捲腹","core"],
-  ["二頭彎舉","biceps"],["側平舉","lateral"],["三頭","triceps"],["二頭","biceps"]];
- var negRe=/(避開|不要練|不想練|不能練|不要|不想|別練|跳過|避免|先不要|不練|別)([^，。,.!！?？、]{0,10})/g;
- var nm;
- while((nm=negRe.exec(t))!==null){
-  var seg=nm[2],found=false;
+ function maskSpan(start,len){
+  masked=masked.slice(0,start)+new Array(len+1).join(" ")+masked.slice(start+len);
+ }
+ var PART_KW=[["下半身","legs"],["上半身","upper"],["下肢","legs"],["上肢","upper"],["手臂","arms"],
+  ["大腿","legs"],["小腿","legs"],["核心","core"],["腹肌","core"],["肚子","core"],["腹部","core"],
+  ["屁股","glutes"],["胸肌","chest"],["背肌","back"],["肩膀","shoulders"],
+  ["腿","legs"],["腳","legs"],["胸","chest"],["背","back"],["肩","shoulders"],["臀","glutes"]];
+ /* [關鍵字, pattern, 避開名稱關鍵字, 顯示標籤] */
+ var ACTION_KW=[["伏地挺身","pushH"],["引體向上","pullV"],["開合跳","cardio","跳"],
+  ["深蹲","squat"],["弓箭步","lunge"],["分腿蹲","lunge"],["硬舉","hinge"],
+  ["臥推","pushH"],["肩推","pushV"],["下拉","pullV"],["划船","pullH"],["臀推","glute"],
+  ["提踵","calf"],["平板","core"],["捲腹","core"],["仰臥起坐","core"],
+  ["二頭彎舉","biceps"],["側平舉","lateral"],["三頭","triceps"],["二頭","biceps"],
+  ["跑步","cardio","跑","跑步"],["慢跑","cardio","跑","跑步"],["波比","cardio","波比","波比跳"],
+  ["有氧","cardio",null,"有氧"],["跳躍","jump","跳","跳躍"],["伸展","stretch","伸展","伸展"],
+  ["拉筋","stretch","伸展","拉筋"],["跑","cardio","跑","跑步"],["跳","jump","跳","跳躍"]];
+ function applyAvoid(seg){
+  var found=false;
   ACTION_KW.forEach(function(kw){
-   if(seg.indexOf(kw[0])>=0){addAvoidPattern(kw[1],kw[0],kw[0]);found=true}
+   if(seg.indexOf(kw[0])>=0){
+    addAvoidPattern(kw[1],kw[3]||kw[0],kw[2]===undefined?kw[0]:kw[2]);
+    if(kw[1]==="cardio")spec.noCardio=true;
+    found=true;
+   }
   });
   if(!found)PART_KW.forEach(function(kw){
    if(seg.indexOf(kw[0])>=0){addAvoidPart(kw[1],AI_PART_LABEL[kw[1]]+"部");found=true}
   });
-  if(found){signal++;masked=masked.replace(nm[0],new Array(nm[0].length+1).join(" "))}
+  return found;
  }
- /* 痠 / 痛 / 不舒服 */
+ /* 照原表 / 隨便你排 */
+ if(/照原來|照原表|照舊|原來的|原本的|正常排|正常就好/.test(t)){spec.keepOriginal=true;note("照原來的課表")}
+ else if(/隨便|都可以|你決定|你說了算|你排|交給你|隨你/.test(t)){spec.advice=true;note("你決定，我來排")}
+ /* 避開：後置型「腿先不要」先抓，再抓前置型「不要練腿」；抓到的片段遮罩，避免誤判成想練 */
+ var postRe=/(下半身|上半身|手臂|大腿|小腿|核心|腹肌|肚子|屁股|胸肌|背肌|肩膀|腿|腳|胸|背|肩|臀|跑步|深蹲|有氧)(先)?(不要練|不要|跳過|避開|先休息|休息一下|先放著|先跳過)/g,pm;
+ while((pm=postRe.exec(masked))!==null){
+  if(applyAvoid(pm[1])){note("避開"+pm[1]);maskSpan(pm.index,pm[0].length)}
+ }
+ var negRe=/(避開|不要練|不想練|不能練|沒辦法練|別排|不要排|不要|不想|別練|跳過|避免|先不要|不練|排除|拿掉|去掉|別)([^，。,.!！?？、；;]{0,10})/g,nm;
+ while((nm=negRe.exec(masked))!==null){
+  var seg=nm[2].split(/但|不過|可是/)[0];
+  if(applyAvoid(seg)){note("避開"+seg.replace(/^(練|排|做)/,"").slice(0,6));maskSpan(nm.index,nm[0].length)}
+ }
+ /* 痠 / 痛 / 不舒服 / 受傷 */
  var JOINTS=[
   [/膝蓋/,"knee","膝蓋",["squat","lunge"],["深蹲","分腿蹲"]],
-  [/肩膀|肩頸/,"shoulder","肩膀",["pushV","lateral","rearDelt","pushH","chestIso"],["肩推","臥推","伏地挺身","撐體"]],
+  [/肩膀|肩頸|^肩$/,"shoulder","肩膀",["pushV","lateral","rearDelt","pushH","chestIso"],["肩推","臥推","伏地挺身","撐體"]],
   [/手腕/,"wrist","手腕",["pushH"],["伏地挺身","平板","撐體"]],
-  [/下背|腰/,"back","下背",["hinge","squat"],["硬舉","深蹲"]],
+  [/下背|^腰$/,"back","下背",["hinge","squat"],["硬舉","深蹲"]],
   [/手肘/,"elbow","手肘",["biceps","triceps","pushH"],[]],
-  [/腳踝/,"ankle","腳踝",["calf","lunge"],[]]
+  [/腳踝/,"ankle","腳踝",["calf","lunge"],[]],
+  [/脖子|^頸$/,"neck","脖子",["pushV","lateral","rearDelt"],[]]
  ];
- var soreRe=/(腿|胸|背|肩膀|肩|手臂|臀|核心|膝蓋|手腕|腰|下背|手肘|腳踝)([^，。,.!！?？]{0,5}?)(很痠|痠痛|痠|很痛|痛|不舒服|怪怪的|受傷|緊繃)/g;
- var sm;
- while((sm=soreRe.exec(t))!==null){
-  signal++;
+ function partOf(where){
+  var part=null;
+  PART_KW.forEach(function(kw){if(where===kw[0]||where.indexOf(kw[0])>=0)part=kw[1]});
+  if(where==="二頭"||where==="三頭"||where==="手")part="arms";
+  return part;
+ }
+ var soreRe=/(下半身|上半身|大腿|小腿|膝蓋|肩膀|肩頸|手臂|二頭|三頭|手腕|手肘|腳踝|下背|屁股|腹肌|肚子|核心|胸肌|背肌|脖子|腿|腳|胸|背|肩|臀|腰|手|頸)([^，。,.!！?？、；;]{0,6}?)(很痠|超痠|痠痛|痠|很痛|超痛|痛|疼|不舒服|怪怪的|怪怪|受傷|扭到|拉傷|緊繃|僵硬|沒力|廢了|炸了|爆了)/g,sm;
+ while((sm=soreRe.exec(masked))!==null){
   var where=sm[1],how=sm[3];
-  if(/很痛|劇痛|受傷/.test(how))spec.severe=true;
+  if(/很痛|超痛|劇痛|受傷|扭到|拉傷/.test(how))spec.severe=true;
   var joint=null;
   JOINTS.forEach(function(j){if(j[0].test(where))joint=j});
   if(joint)addPain(joint[1],joint[2],joint[3],joint[4]);
   else{
-   var part=null;
-   PART_KW.forEach(function(kw){if(where===kw[0]||where.indexOf(kw[0])>=0)part=kw[1]});
-   if(part)addAvoidPart(part,AI_PART_LABEL[part]+"部（"+(how.indexOf("痠")>=0?"痠":"不舒服")+"）");
-   if(/很痠|痠痛/.test(how)&&!spec.intensity)spec.intensity="easy";
+   var part=partOf(where);
+   if(part)addAvoidPart(part,AI_PART_LABEL[part]+"部（"+(/痠/.test(how)?"痠":"不舒服")+"）");
+   if(/很痠|超痠|痠痛/.test(how)&&!spec.intensity)spec.intensity="easy";
   }
-  masked=masked.replace(sm[0],new Array(sm[0].length+1).join(" "));
+  note(where+how+"，先避開");
+  maskSpan(sm.index,sm[0].length);
  }
- if(/劇痛|腫起來|發麻|受傷了/.test(t)){spec.severe=true;signal++}
- /* 想練部位（用遮罩後的文字） */
- var targetDefs=[[/全身/,"full"],[/上肢/,"upper"],[/下肢/,"legs"],[/手臂|二頭|三頭/,"arms"],
-  [/核心|腹肌/,"core"],[/胸/,"chest"],[/背/,"back"],[/腿/,"legs"],[/肩/,"shoulders"],[/臀|屁股/,"glutes"],
-  [/練推|推日/,"push"],[/練拉|拉日/,"pull"]];
+ if(/劇痛|腫起來|發麻/.test(masked)){spec.severe=true;note("狀況嚴重，先恢復")}
+ else if(/扭到|拉傷|受傷|閃到/.test(masked)&&!spec.pain.length&&!spec.avoidParts.length){
+  spec.severe=true;spec.intensity="easy";if(!spec.type)spec.type="recovery";note("受傷先休息恢復");
+ }
+ if(/胸悶|頭暈|發燒|感冒/.test(masked)){
+  spec.intensity="easy";if(!spec.type)spec.type="recovery";note("身體不適，先恢復");
+  masked=masked.replace(/胸悶|頭暈|發燒|感冒/g,"  ");
+ }
+ /* 時間 */
+ var CN_NUM={"五":5,"十":10,"十五":15,"二十":20,"二十五":25,"三十":30,"四十":40,"四十五":45,"五十":50,"六十":60};
+ var mMin=masked.match(/(\d+)\s*(?:分鐘|分|min)/);
+ var mCn=masked.match(/(十五|二十五|四十五|二十|三十|四十|五十|六十|十|五)\s*(?:分鐘|分)/);
+ var mHr=masked.match(/(\d+(?:\.\d+)?)\s*(?:小時|hr|hour)/);
+ if(/一個半小時|1\.5\s*小時/.test(masked)){spec.minutes=90;note("約 90 分鐘")}
+ else if(/半個?小時/.test(masked)){spec.minutes=30;note("半小時")}
+ else if(mHr){spec.minutes=clamp(Math.round(parseFloat(mHr[1])*60),5,180);note("約 "+spec.minutes+" 分鐘")}
+ else if(/(?:兩|二)\s*小時/.test(masked)){spec.minutes=120;note("約 120 分鐘")}
+ else if(/一\s*小時/.test(masked)){spec.minutes=60;note("一小時")}
+ else if(mMin){spec.minutes=clamp(parseInt(mMin[1],10),5,180);note(spec.minutes+" 分鐘")}
+ else if(mCn){spec.minutes=CN_NUM[mCn[1]];note(spec.minutes+" 分鐘")}
+ if(!spec.minutes){
+  if(/沒時間|沒有時間|趕時間|時間不多|快速|速戰速決|快一點|一下下/.test(masked)){spec.minutes=15;note("時間不多，快速版 15 分鐘")}
+  else if(/短一點|少一點/.test(masked)){spec.relativeMinutes=-10;note("再短一點")}
+  else if(/久一點|長一點|多練一點|時間很多/.test(masked)){spec.relativeMinutes=15;note("可以練久一點")}
+ }
+ /* 器材 / 地點（否定型先判） */
+ if(/沒啞鈴|沒有啞鈴|不要啞鈴|不去健身房|不要去健身房|不想去健身房/.test(masked)){spec.equipment="bodyweight";note("徒手")}
+ else if(/啞鈴|dumbbell/.test(masked)){spec.equipment="dumbbell";note("用啞鈴")}
+ else if(/健身房|槓鈴|器械|器材齊全|\bgym\b/.test(masked)){spec.equipment="gym";note("健身房")}
+ else if(/在家|家裡|房間|宿舍|客廳|徒手|沒器材|沒有器材|無器材|不用器材|不要器材|公園|戶外|操場|\bhome\b/.test(masked)){spec.equipment="bodyweight";note("在家徒手")}
+ /* 明天有事 / 保留體力 / 改明天 */
+ if(/明天再|明天才|改明天|延到明天|明天再說/.test(masked)){
+  spec.type="recovery";spec.intensity="easy";note("今天先休息恢復");
+ }else if(/(明天|後天)/.test(masked)&&/比賽|考試|有事|早起|面試|打球|重要|活動|輕鬆|別操|不要操/.test(masked)){
+  spec.tomorrow=true;spec.intensity="easy";note("明天有事，保留體力");
+ }
+ if(/保留體力|別太操|不要太操|別操太兇|不要操太兇|別太累/.test(masked)){
+  spec.tomorrow=true;spec.intensity="easy";note("別太操");
+ }
+ /* 想練部位（遮罩後文字；動作名也當部位提示） */
+ var bike=/腳踏車|騎車|單車/.test(masked);
+ if(bike)masked=masked.replace(/腳踏車|騎車|單車/g,"   ");
+ var targetDefs=[[/全身|整身/,"full"],[/上半身|上肢/,"upper"],[/下半身|下肢/,"legs"],
+  [/手臂|二頭|三頭|練手|\barms?\b/,"arms"],[/核心|腹肌|肚子|腹部|馬甲線|人魚線|六塊肌|\bcore\b|\babs\b/,"core"],
+  [/胸肌|胸部|胸|臥推|伏地挺身|\bchest\b/,"chest"],[/背肌|背部|闊背|背|引體向上|\bback\b/,"back"],
+  [/大腿|小腿|腿|腳|深蹲|硬舉|\blegs?\b/,"legs"],[/肩膀|三角肌|肩|肩推/,"shoulders"],
+  [/屁股|蜜桃臀|翹臀|臀|臀推/,"glutes"],[/練推|推日/,"push"],[/練拉|拉日/,"pull"]];
  var foundTargets=[];
  targetDefs.forEach(function(td){
   var idx=masked.search(td[0]);
@@ -1864,11 +1922,41 @@ function aiParse(text){
  });
  foundTargets.sort(function(a,b){return a[0]-b[0]});
  foundTargets.forEach(function(ft){
-  if(spec.targets.indexOf(ft[1])<0)spec.targets.push(ft[1]);
+  if(spec.targets.indexOf(ft[1])<0&&spec.avoidParts.indexOf(ft[1])<0)spec.targets.push(ft[1]);
  });
- if(spec.targets.length)signal++;
- if(/排一下|幫我排|排今天|今天練|練什麼|課表|安排/.test(t))signal++;
- if(!signal)return null;
+ if(spec.targets.length)note("練"+spec.targets.map(function(p){return AI_PART_LABEL[p]}).join("＋"));
+ /* 類型：伸展恢復 / 有氧 / 減肥目標 */
+ if(!spec.type&&/伸展|拉筋|瑜伽|放鬆|恢復|耍廢|休息|躺平|不想動|按摩|\bstretch\b/.test(masked)){
+  spec.type="recovery";spec.intensity=spec.intensity||"easy";note("伸展恢復");
+ }else if(!spec.type&&!spec.noCardio&&(bike||/有氧|跑步|慢跑|快走|走路|散步|燃脂|\bcardio\b|\brun\b/.test(masked))){
+  spec.type="cardio";note("有氧");
+ }
+ if(/減肥|減脂|瘦/.test(masked)){
+  spec.goalHint="slim";
+  if(!spec.type&&!spec.targets.length&&!spec.noCardio){spec.type="cardio";note("減肥燃脂")}
+  else note("想瘦一點");
+ }
+ if(/增肌|變壯|壯一點|肌肉|變強/.test(masked)){
+  spec.goalHint="muscle";if(!spec.intensity)spec.intensity="hard";note("增肌變壯");
+ }
+ /* 狀態 / 強度 */
+ var hardPhrase=/爆汗|流汗|操一點|操爆|很操|強度高|狠一點|全力|挑戰|衝一波|練爆|練到累|操到累|虐|加倍|\bhard\b/.test(masked)||
+  (/操/.test(masked)&&!/別太操|不要太操|別操|不要操/.test(masked));
+ if(hardPhrase&&spec.intensity!=="easy"){
+  spec.intensity="hard";
+  if(/爆汗|流汗/.test(masked)&&!spec.type&&!spec.targets.length&&!spec.noCardio)spec.type="cardio";
+  note(/爆汗|流汗/.test(masked)?"想爆汗":"強度拉高");
+ }
+ if(/累|沒睡|睡不好|想睡|睏|沒力|無力|疲勞|輕鬆|慢慢來|狀態不好|不舒服|\btired\b|\beasy\b/.test(masked)){
+  if(spec.intensity!=="hard"||/很累|超累|好累|累爆|沒睡|想睡|沒力/.test(masked))spec.intensity="easy";
+  note("今天比較累，輕鬆一點");
+ }
+ if(/避開什麼|不要練什麼|休息哪|該避開|今天練什麼好|給我建議|推薦|你覺得/.test(masked)){
+  spec.advice=true;note("幫你看今天避開什麼");
+ }
+ /* 通用意圖：有練/排/運動等字就直接排，不追問 */
+ if(!signal&&/練|排|安排|運動|訓練|健身|加強|動一下|活動|課表|操/.test(masked))note("幫你排今天的課");
+ if(!signal){spec.fallback=true;spec.advice=true}
  return spec;
 }
 /* ---- 課表產生 ---- */
@@ -1889,12 +1977,13 @@ function aiGenerate(spec,seed){
  var intensity=spec.intensity||"normal";
  if(spec.severe)intensity="easy";
  var type=spec.type||"strength";
+ if(type==="cardio"&&spec.noCardio)type="strength";
  if(spec.severe&&type==="strength")type="recovery";
  /* 避開集合：使用者說的 + 疼痛 + 測驗限制 */
- var avoidParts=spec.avoidParts.slice();
- var avoidPatterns=spec.avoidPatterns.slice();
- var avoidNames=spec.avoidNames.slice();
- var avoidLabels=spec.avoidLabels.slice();
+ var avoidParts=(spec.avoidParts||[]).slice();
+ var avoidPatterns=(spec.avoidPatterns||[]).slice();
+ var avoidNames=(spec.avoidNames||[]).slice();
+ var avoidLabels=(spec.avoidLabels||[]).slice();
  avoidParts.forEach(function(p){
   (AI_AVOID_PART_PATTERNS[p]||[]).forEach(function(pt){
    if(avoidPatterns.indexOf(pt)<0)avoidPatterns.push(pt);
@@ -1920,7 +2009,7 @@ function aiGenerate(spec,seed){
  if(type==="recovery"){
   title="AI 恢復日 · 伸展放鬆";targetLabel="伸展恢復";
   var pool=AI_STRETCH_POOL.filter(function(s){
-   return avoidParts.indexOf(s.part)<0&&
+   return !nameBlocked(s.name)&&avoidParts.indexOf(s.part)<0&&
     !(spec.pain.indexOf("shoulder")>=0&&(s.part==="shoulders"||s.part==="chest"))&&
     !((spec.pain.indexOf("knee")>=0||(a.limitations||[]).indexOf("knee")>=0)&&s.part==="legs");
   });
@@ -1934,6 +2023,7 @@ function aiGenerate(spec,seed){
   title=intensity==="easy"?"AI 輕有氧 · 活動一下":"AI 有氧 · 燃脂間歇";targetLabel="有氧";
   var lowOnly=intensity==="easy"||spec.pain.indexOf("knee")>=0||avoidParts.indexOf("legs")>=0||(a.limitations||[]).indexOf("knee")>=0;
   var cpool=AI_CARDIO_POOL.filter(function(c){
+   if(nameBlocked(c.name))return false;
    if(lowOnly&&c.impact==="high")return false;
    if(avoidParts.indexOf(c.part)>=0)return false;
    if(spec.pain.indexOf("wrist")>=0&&/登山者|波比/.test(c.name))return false;
@@ -1950,7 +2040,7 @@ function aiGenerate(spec,seed){
   }
  }else{
   /* 決定目標部位 */
-  var targets=spec.targets.slice();
+  var targets=(spec.targets||[]).slice();
   var conflict=null;
   function primaryAlive(tg){
    var tpl=tg==="full"?AI_FULL_VARIANTS[0]:(AI_TEMPLATES[tg]||[]);
@@ -1983,7 +2073,9 @@ function aiGenerate(spec,seed){
    });
   }
   if(!targets.length){
-   if(basePart&&avoidParts.indexOf(basePart)<0&&recent.yesterdayParts.indexOf(basePart)<0&&primaryAlive(basePart))
+   if(spec.keepOriginal&&basePart&&avoidParts.indexOf(basePart)<0&&primaryAlive(basePart))
+    targets=[basePart];
+   else if(basePart&&avoidParts.indexOf(basePart)<0&&recent.yesterdayParts.indexOf(basePart)<0&&primaryAlive(basePart))
     targets=[basePart];
    else if(basePart&&avoidParts.indexOf(basePart)<0&&!spec.minutes&&!spec.equipment&&recent.yesterdayParts.indexOf(basePart)>=0){
     targets=[freshPart()];
@@ -2094,6 +2186,8 @@ function aiGenerate(spec,seed){
  var kcal=Math.round(estKcal(est)*(type==="recovery"?0.45:type==="cardio"?1.1:intensity==="easy"?0.75:intensity==="hard"?1.15:1)/10)*10;
  /* 理由說明 */
  var reasonParts=notes.slice();
+ if(spec.fallback)reasonParts.push("先照你的原課表和最近紀錄排，避開昨天練過的部位");
+ if(spec.keepOriginal)reasonParts.push("照原來的課表部位排，只幫你組好今天這份");
  if(base&&basePart&&avoidParts.indexOf(basePart)>=0&&type==="strength")
   reasonParts.push("原課表是「"+base.title+"」，今天先避開"+AI_PART_LABEL[basePart]+"，換成"+targetLabel);
  if(recent.yesterdayParts.length&&type==="strength"&&!notes.length)
@@ -2110,7 +2204,7 @@ function aiGenerate(spec,seed){
  if(type==="cardio")reasonParts.push("間歇有氧，時間短但心肺有練到");
  if(!reasonParts.length)reasonParts.push("照你的目標（"+({lose:"減脂",muscle:"增肌",maintain:"維持體態",strength:"變強壯"})[a.goal]+"）和經驗排的");
  var safety=null;
- if(spec.painLabels.length)
+ if(spec.painLabels&&spec.painLabels.length)
   safety="⚠️ 你提到"+spec.painLabels.join("、")+"不舒服：已避開相關動作，強度也壓低。做起來會痛就停，不要硬撐；我不能判斷傷勢，持續疼痛請看醫生或物理治療師。";
  if(spec.severe)
   safety="⚠️ 聽起來有點嚴重，今天先不要硬練，改成溫和伸展就好。疼痛持續、腫脹或發麻，請盡快就醫檢查。";
@@ -2161,6 +2255,7 @@ function aiRender(){
  var root=$("#ai-root");
  if(!ui.aiOpen){root.innerHTML="";return}
  var prevInput=$("#ai-input");
+ var wasFocused=!!(prevInput&&document.activeElement===prevInput);
  if(prevInput)ui.aiInputDraft=prevInput.value;
  var html='<div class="ai-overlay" role="dialog" aria-label="AI 排課助手">'+
   '<div class="ai-head"><div class="ai-orb" style="flex-basis:46px;width:46px;height:46px;font-size:24px">🤖</div>'+
@@ -2170,7 +2265,7 @@ function aiRender(){
   '<button class="icon-btn" data-action="ai-close" aria-label="關閉助手">✕</button></div>'+
   '<div class="ai-scroll" id="ai-scroll"><div class="ai-scroll-in">';
  if(!S.aiChat.length)
-  html+='<div class="ai-msg ai"><div class="ai-avatar">🤖</div><div class="ai-bubble">嗨 bro，我是你的排課助手 💪\n跟我說今天的狀況就好：有多少時間、在哪練、哪裡痠或痛、想加強哪裡，我幫你排今天的課，也會告訴你今天該避開什麼。\n（我是在你手機裡運算的，不用註冊、不用付費，你說的話不會上傳。）</div></div>';
+  html+='<div class="ai-msg ai"><div class="ai-avatar">🤖</div><div class="ai-bubble">嗨 bro，我是你的排課助手 💪\n隨便打一句就好：「練胸」「腳很痠」「只有20分鐘」「隨便你排」都可以，我直接幫你排今天的課，也會告訴你今天該避開什麼。\n（我是在你手機裡運算的，不用註冊、不用付費，你說的話不會上傳。）</div></div>';
  S.aiChat.forEach(function(m){
   if(m.r==="user")html+='<div class="ai-msg user"><div class="ai-bubble">'+esc(m.t)+"</div></div>";
   else html+='<div class="ai-msg ai"><div class="ai-avatar">🤖</div><div class="ai-bubble">'+esc(m.t)+"</div></div>";
@@ -2182,23 +2277,26 @@ function aiRender(){
   '<div class="ai-foot"><div class="ai-foot-in">';
  if(ui.aiOptions&&ui.aiOptions.length)
   html+='<div class="ai-chips">'+ui.aiOptions.map(function(o){
-   return '<button class="chip on" data-action="ai-chip" data-text="'+esc(o)+'">'+esc(o)+"</button>";
+   return '<button type="button" class="chip on" data-action="ai-chip" data-text="'+esc(o)+'">'+esc(o)+"</button>";
   }).join("")+"</div>";
  html+='<div class="ai-chips">'+AI_CHIPS.map(function(c){
-   return '<button class="chip" data-action="ai-chip" data-text="'+esc(c)+'">'+esc(c)+"</button>";
+   return '<button type="button" class="chip" data-action="ai-chip" data-text="'+esc(c)+'">'+esc(c)+"</button>";
   }).join("")+"</div>"+
-  '<div class="ai-input-row"><textarea id="ai-input" rows="1" maxlength="200" placeholder="跟我說今天的狀況…" aria-label="跟 AI 助手說你的需求">'+esc(ui.aiInputDraft||"")+"</textarea>"+
-  '<button class="ai-send" data-action="ai-send" aria-label="送出" '+(ui.aiThinking?"disabled":"")+">➤</button></div>"+
+   '<div class="ai-input-row"><textarea id="ai-input" rows="1" maxlength="200" enterkeyhint="send" autocomplete="off" placeholder="例：練胸／腳很痠／只有20分鐘／隨便你排" aria-label="跟 AI 助手說你的需求">'+esc(ui.aiInputDraft||"")+"</textarea>"+
+  '<button type="button" class="ai-send" data-action="ai-send" aria-label="送出" '+(ui.aiThinking?"disabled":"")+">➤</button></div>"+
   "</div></div></div>";
  root.innerHTML=html;
  var sc=$("#ai-scroll");
  if(sc)requestAnimationFrame(function(){sc.scrollTop=sc.scrollHeight});
  var inp=$("#ai-input");
  if(inp){
+  var resize=function(){inp.style.height="auto";inp.style.height=Math.min(110,inp.scrollHeight)+"px"};
   inp.addEventListener("keydown",function(e){
-   if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();aiSend(inp.value)}
+   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();aiSend(inp.value)}
   });
-  inp.addEventListener("input",function(){ui.aiInputDraft=inp.value});
+  inp.addEventListener("input",function(){ui.aiInputDraft=inp.value;resize()});
+  resize();
+  if(wasFocused){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(err){}}
  }
 }
 function aiOpen(){
@@ -2210,12 +2308,17 @@ function aiOpen(){
 }
 function aiClose(){ui.aiOpen=false;aiRender();render()}
 function aiReplyFor(plan,spec){
+ if(spec.fallback)
+  return "這句我沒完全看懂，先照你的原課表和最近紀錄排一份可練的給你 👇\n想改哪裡直接跟我說：時間／部位／避開什麼，或點下面選項一鍵調整。沒問題就按「就照這個練」。";
  var lines=[];
- if(spec.advice&&plan.avoid.length)lines.push("好，我幫你看過了：今天避開清單在下面，替代課表也排好了 👇");
+ if(spec.understood&&spec.understood.length)
+  lines.push("我抓到："+spec.understood.join("、")+"。我先照這樣排，沒說到的用你的測驗資料補 👇");
+ else if(spec.advice&&plan.avoid.length)lines.push("好，我幫你看過了：今天避開清單在下面，替代課表也排好了 👇");
  else if(spec.advice)lines.push("我看過你的紀錄和限制了，今天沒有特別要避開的部位，照常練就好，課表在下面 👇");
- else if(spec.avoidLabels.length)lines.push("收到，今天避開"+spec.avoidLabels.join("、")+"，我換成"+plan.replacement+"了 👇");
  else lines.push("排好了 bro，今天練"+plan.replacement+"，約 "+plan.minutes+" 分鐘 👇");
- if(spec.painLabels.length)lines.push("有不舒服就不要硬撐，會痛立刻停。");
+ if(spec.avoidLabels&&spec.avoidLabels.length)
+  lines.push("今天避開"+spec.avoidLabels.join("、")+"，改練"+plan.replacement+"。");
+ if(spec.painLabels&&spec.painLabels.length)lines.push("有不舒服就不要硬撐，會痛立刻停。");
  lines.push("沒問題就按「就照這個練」，想換組合按「換一個」，太操或太輕鬆也能調。");
  return lines.join("\n");
 }
@@ -2223,36 +2326,47 @@ function aiSend(text){
  text=String(text||"").trim();
  if(!text||ui.aiThinking)return;
  ui.aiInputDraft="";ui.aiOptions=null;
+ var domInp=$("#ai-input");if(domInp)domInp.value="";
  aiPush("user",text);
  ui.aiThinking=true;aiRender();
  setTimeout(function(){
   ui.aiThinking=false;
   var draft=S.aiDraft&&S.aiDraft.date===today()?S.aiDraft:null;
   /* 調整指令 */
-  if(draft&&/^(換一個|換一套|換別的|重新排)$/.test(text)){aiReroll(true);return}
-  if(draft&&text.length<=10&&/輕鬆一點|太操|降低強度/.test(text)){aiAdjust(-1,true);return}
-  if(draft&&text.length<=10&&/操一點|太輕鬆|強度高一點|加強一點/.test(text)){aiAdjust(1,true);return}
+  if(draft&&/^(換一個|換一套|換一組|換別的|換掉|重新排|重排|再排一次|不喜歡|換)$/.test(text)){aiReroll(true);return}
+  if(draft&&text.length<=14&&/輕鬆一點|太操了|太操|降低強度|輕一點/.test(text)&&!/\d|分鐘|練胸|練腿|練背|練肩|手臂/.test(text)){aiAdjust(-1,true);return}
+  if(draft&&text.length<=14&&/操一點|太輕鬆|強度高一點|加強一點|重一點/.test(text)&&!/\d|分鐘|練胸|練腿|練背|練肩|手臂/.test(text)){aiAdjust(1,true);return}
   var spec=aiParse(text);
-  if(!spec){
-   ui.aiOptions=["今天只有 20 分鐘，徒手全身","今天很累，伸展恢復就好","想加強手臂","避開腿，練上肢"];
-   aiPush("ai","我沒抓到重點耶 😅 你是想要哪一種？點下面選項，或直接跟我說：有多少時間、在哪練、想練哪裡、哪裡不舒服。");
-   aiRender();return;
-  }
-  /* 追問式修正：改成 30 分鐘 / 那就徒手… */
-  if(draft&&draft.spec&&/^(改|換成|那就|還是|改成)/.test(text)){
+  if(!spec)spec={raw:text,minutes:null,equipment:null,targets:[],avoidParts:[],avoidPatterns:[],
+   avoidNames:[],avoidLabels:[],pain:[],painLabels:[],severe:false,intensity:null,type:null,
+   tomorrow:false,advice:true,understood:[],fallback:true,keepOriginal:false,noCardio:false,goalHint:null,relativeMinutes:0};
+  if(spec.fallback)
+   ui.aiOptions=["只有 20 分鐘，徒手全身","今天很累，伸展恢復就好","想加強手臂","避開腿，練上肢","在家練胸","想爆汗"];
+  /* 追問式修正 / 部分條件：沿用上一份，只改說到的部分 */
+  var partial=draft&&draft.spec&&!spec.fallback&&!spec.targets.length&&
+   !spec.avoidParts.length&&!spec.avoidPatterns.length&&!spec.pain.length&&!spec.type&&
+   (spec.minutes||spec.equipment||spec.intensity||spec.relativeMinutes);
+  if(draft&&draft.spec&&!spec.fallback&&(/^(改|換成|那就|還是|改成|那)/.test(text)||partial)){
    var prev=draft.spec;
+   var mergedMinutes=spec.minutes||(spec.relativeMinutes?
+    clamp((draft.minutes||prev.minutes||30)+spec.relativeMinutes,10,120):prev.minutes);
    spec=Object.assign({},prev,spec,{
-    minutes:spec.minutes||prev.minutes,equipment:spec.equipment||prev.equipment,
-    targets:spec.targets.length?spec.targets:prev.targets,
-    avoidParts:prev.avoidParts.concat(spec.avoidParts.filter(function(p){return prev.avoidParts.indexOf(p)<0})),
-    avoidPatterns:prev.avoidPatterns.concat(spec.avoidPatterns.filter(function(p){return prev.avoidPatterns.indexOf(p)<0})),
-    avoidNames:prev.avoidNames.concat(spec.avoidNames.filter(function(p){return prev.avoidNames.indexOf(p)<0})),
-    avoidLabels:prev.avoidLabels.concat(spec.avoidLabels.filter(function(p){return prev.avoidLabels.indexOf(p)<0})),
-    pain:prev.pain.concat(spec.pain.filter(function(p){return prev.pain.indexOf(p)<0})),
-    painLabels:prev.painLabels.concat(spec.painLabels.filter(function(p){return prev.painLabels.indexOf(p)<0})),
+    minutes:mergedMinutes,equipment:spec.equipment||prev.equipment,
+    targets:spec.targets.length?spec.targets:(prev.targets||[]),
+    avoidParts:(prev.avoidParts||[]).concat(spec.avoidParts.filter(function(p){return (prev.avoidParts||[]).indexOf(p)<0})),
+    avoidPatterns:(prev.avoidPatterns||[]).concat(spec.avoidPatterns.filter(function(p){return (prev.avoidPatterns||[]).indexOf(p)<0})),
+    avoidNames:(prev.avoidNames||[]).concat(spec.avoidNames.filter(function(p){return (prev.avoidNames||[]).indexOf(p)<0})),
+    avoidLabels:(prev.avoidLabels||[]).concat(spec.avoidLabels.filter(function(p){return (prev.avoidLabels||[]).indexOf(p)<0})),
+    pain:(prev.pain||[]).concat(spec.pain.filter(function(p){return (prev.pain||[]).indexOf(p)<0})),
+    painLabels:(prev.painLabels||[]).concat(spec.painLabels.filter(function(p){return (prev.painLabels||[]).indexOf(p)<0})),
     intensity:spec.intensity||prev.intensity,type:spec.type||prev.type,
-    tomorrow:spec.tomorrow||prev.tomorrow,raw:text
+    tomorrow:spec.tomorrow||prev.tomorrow,keepOriginal:spec.keepOriginal||prev.keepOriginal,
+    noCardio:spec.noCardio||prev.noCardio,fallback:false,relativeMinutes:0,raw:text
    });
+   /* 明說要練的部位，取消先前對它的避開 */
+   spec.avoidParts=spec.avoidParts.filter(function(p){return spec.targets.indexOf(p)<0});
+  }else if(spec.relativeMinutes&&!spec.minutes){
+   spec.minutes=clamp(30+spec.relativeMinutes,10,120);
   }
   var plan=aiGenerate(spec,0);
   var wasApplied=S.aiPlan&&draft&&S.aiPlan.id===draft.id;
