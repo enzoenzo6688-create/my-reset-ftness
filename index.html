@@ -279,6 +279,30 @@ h1{font-size:30px;font-weight:900}
 .ai-send{flex:0 0 54px;width:54px;height:50px;border-radius:16px;background:var(--accent);color:var(--on-accent);
  font-size:21px;font-weight:900;box-shadow:0 8px 22px rgba(198,241,53,.22)}
 .ai-send[disabled]{opacity:.45}
+/* Gemini 連接（BYOK） */
+.gemini-panel{border:1px solid rgba(167,139,250,.45);border-radius:20px;padding:16px;margin:0 0 16px;
+ background:linear-gradient(160deg,rgba(99,102,241,.20),rgba(56,160,246,.10) 55%,rgba(198,241,53,.06)),var(--surface);
+ box-shadow:0 16px 38px rgba(0,0,0,.35)}
+.gemini-panel h3{font-size:18px}
+.gemini-spark{display:inline-grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:13px;font-size:21px;color:#fff;
+ background:linear-gradient(140deg,#4285f4,#9b72cb 55%,#d96570);box-shadow:0 0 18px rgba(139,114,203,.5)}
+.gemini-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;
+ background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--dim)}
+.gemini-status.on{background:rgba(198,241,53,.14);border-color:rgba(198,241,53,.45);color:var(--accent)}
+.gemini-steps{margin:10px 0;padding-left:22px;line-height:1.85;font-size:14px}
+.gemini-steps a{color:#8ab4f8;font-weight:700;word-break:break-all}
+.gemini-note{font-size:13px;color:var(--dim);line-height:1.7;margin:10px 0 0}
+.gemini-note b{color:var(--text)}
+.gemini-msg{border-radius:13px;padding:11px 13px;font-size:14px;line-height:1.65;margin-top:12px;white-space:pre-wrap;word-break:break-word}
+.gemini-msg.ok{background:rgba(198,241,53,.12);border:1px solid rgba(198,241,53,.45)}
+.gemini-msg.err{background:rgba(255,93,93,.10);border:1px solid rgba(255,93,93,.45)}
+.gemini-msg.info{background:rgba(125,211,252,.10);border:1px solid rgba(125,211,252,.4)}
+.gemini-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.gemini-grid .wide{grid-column:1/-1}
+@media(max-width:340px){.gemini-grid{grid-template-columns:1fr}}
+.source-tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}
+.source-tag.gemini{background:linear-gradient(120deg,rgba(66,133,244,.28),rgba(155,114,203,.28));border:1px solid rgba(167,139,250,.55);color:#d6c9ff}
+.source-tag.local{background:var(--surface2);border:1px solid var(--border);color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -373,11 +397,18 @@ function sanitizePlan(plan){
   sp.tomorrow=!!sp.tomorrow;sp.advice=!!sp.advice;sp.severe=!!sp.severe;sp.raw=String(sp.raw||"");
  }
  plan.seed=parseInt(plan.seed,10)||0;
+ plan.source=plan.source==="gemini"?"gemini":"local";
+ plan.geminiModel=(typeof plan.geminiModel==="string"&&/^[A-Za-z0-9._-]{1,60}$/.test(plan.geminiModel))?plan.geminiModel:null;
+ if(plan.source!=="gemini")plan.geminiModel=null;
  plan.ai=true;
  return plan;
 }
 function normalizeState(p){
  S=Object.assign(defaultState(),p||{});
+ /* Gemini key 只存在獨立的 localStorage 欄位，絕不進主狀態／備份：
+    匯入的 JSON 就算塞了 key 相關欄位也一律丟掉，不可注入或覆寫 */
+ ["geminiKey","geminiApiKey","apiKey","googleApiKey","fitness-gemini-key-v1","fitness-gemini-model-v1"]
+  .forEach(function(k){delete S[k]});
  S.prefs=Object.assign({voice:false,sound:true},(p&&p.prefs)||{});
  S.prefs.voice=!!S.prefs.voice;S.prefs.sound=!!S.prefs.sound;
  /* 匯入備份是外部輸入：驗證型別，避免惡意 JSON 注入 HTML/JS */
@@ -1011,7 +1042,7 @@ function todayHTML(){
  if(plan){
   var planMin=tp.ai&&plan.minutes?plan.minutes:a.minutes;
   var planKcal=tp.ai&&plan.kcal?plan.kcal:estKcal(a.minutes);
-  html+='<div class="row"><span class="pill">'+(tp.ai?"🤖 AI 助手排的今日課表":tp.postponed?"順延的訓練":"今日訓練")+'</span><span class="small dim">'+plan.weekdayLabel+" · 約 "+planMin+' 分鐘</span></div>'+
+  html+='<div class="row"><span class="pill">'+(tp.ai?(plan.source==="gemini"?"✨ Gemini 排的今日課表":"🤖 本機引擎排的今日課表"):tp.postponed?"順延的訓練":"今日訓練")+'</span><span class="small dim">'+plan.weekdayLabel+" · 約 "+planMin+' 分鐘</span></div>'+
    '<h2 style="font-size:26px;margin-top:10px">'+esc(plan.title)+'</h2>'+
    '<p class="dim small" style="margin:6px 0 12px">'+plan.exercises.map(function(e){return esc(e.name)}).join("、")+"</p>"+
    (tp.ai&&plan.reason?'<p class="small" style="margin:0 0 12px">💡 '+esc(plan.reason)+"</p>":"")+
@@ -1031,16 +1062,19 @@ function todayHTML(){
  html+="</section>";
  /* AI 助手入口 */
  var aiApplied=S.aiPlan&&S.aiPlan.date===d;
- html+='<section class="card ai-card"><div class="row" style="align-items:flex-start"><div class="ai-orb">🤖</div>'+
+ var gemOn=!!geminiGetKey();
+ html+='<section class="card ai-card"><div class="row" style="align-items:flex-start"><div class="ai-orb">'+(gemOn?"✨":"🤖")+'</div>'+
   '<div class="grow"><h2>問 AI 助手排今天</h2>'+
   '<p class="small dim" style="margin:4px 0 0">'+(aiApplied
    ?"今天已套用助手排的課表（只影響今天，不改一週課表）。想調整、換一個或回到原課表都可以。"
    :"跟它說你的狀況，它幫你排今天練什麼、避開什麼。例如「今天只有 20 分鐘」「腿很痠，避開腿」。")+"</p></div></div>"+
   '<div class="row" style="margin-top:14px;flex-wrap:wrap">'+
-  '<button class="btn grow" data-action="ai-open">'+(aiApplied?"打開助手調整":"✦ 問 AI 助手排今天")+"</button>"+
+  '<button class="btn grow" data-action="ai-open">'+(aiApplied?"打開助手調整":gemOn?"✨ 問 Gemini 排今天":"✦ 問 AI 助手排今天")+"</button>"+
   (aiApplied?'<button class="btn ghost" data-action="ai-cancel">取消，回到原課表</button>':"")+
   "</div>"+
-  '<p class="tiny dim" style="margin:10px 0 0">本機智慧排課：不用註冊、不用付費，你說的話只在這台裝置處理，不會上傳。</p></section>';
+  '<p class="tiny dim" style="margin:10px 0 0">'+(gemOn
+   ?"✨ 已連接 Gemini（用你自己的免費 API key，只存在這台裝置）。對話會送到 Google 理解，排課仍由本機引擎把關避開清單。"
+   :"目前是本機智慧排課，不用註冊就能用。想更聰明：打開助手連接你自己的免費 Gemini key（只存這台裝置）。")+"</p></section>";
  if(S.tasks.length&&Object.keys(done).length>=S.tasks.length)
   html+='<section class="card alldone" style="text-align:center;padding:15px"><b style="font-size:18px">👑 今日任務全清！</b><div class="small dim" style="margin-top:3px">全部任務都完成了，剩下的時間好好休息，明天繼續。</div></section>';
  /* 每日任務 */
@@ -1274,7 +1308,8 @@ function trackHTML(){
 }
 function settingsHTML(){
  var html='<div class="topbar"><div><h1>設定</h1><div class="small dim" style="margin-top:5px">資料、備份與部署說明</div></div></div>';
- html+='<div class="notice"><b>資料存在哪裡？</b><br>這是純前端版本，沒有後端、不用登入。你的測驗、打卡、成績與照片都存在<b>這台裝置的瀏覽器 localStorage</b>，重新整理不會消失；但換手機／換瀏覽器<b>不會自動同步</b>，清除瀏覽器資料也會一起清掉。搬資料請用下面的匯出／匯入 JSON。<br><br><b>AI 排課助手</b>也是在本機運算（規則推理，不連雲端、不用 API key），你跟它說的話和聊天紀錄只存在這台裝置，不會上傳。</div>';
+ html+='<div class="notice"><b>資料存在哪裡？</b><br>這是純前端版本，沒有後端、不用登入。你的測驗、打卡、成績與照片都存在<b>這台裝置的瀏覽器 localStorage</b>，重新整理不會消失；但換手機／換瀏覽器<b>不會自動同步</b>，清除瀏覽器資料也會一起清掉。搬資料請用下面的匯出／匯入 JSON。<br><br><b>AI 排課助手</b>預設在本機運算（規則推理，不連雲端）。如果你連接了自己的 <b>Gemini API key</b>，你打的訊息與必要的訓練摘要（目標、經驗、器材、限制、今日原課表、最近訓練肌群、最近幾輪對話；不含體重、身高、照片）會送到 Google 由 Gemini 理解，排課仍由本機引擎把關。key 只存在這台裝置的瀏覽器裡、<b>不會進匯出備份 JSON</b>，也不要把 key 貼到聊天或分享給別人。</div>';
+ html+=geminiPanelHTML("settings");
  html+='<section class="card"><h2>備份與搬移</h2>'+
   '<button class="btn block" style="margin-top:13px" data-action="export-json">⬇ 匯出備份 JSON</button>'+
   '<label class="btn ghost block" style="margin-top:10px;cursor:pointer">⬆ 匯入備份 JSON<input type="file" accept="application/json,.json" id="import-input" class="hidden"></label>'+
@@ -1670,9 +1705,10 @@ function renderFollow(){
  html+="</div></div>";
  root.innerHTML=html;
 }
-/* ============ AI 助手（本機智慧排課） ============
-   純前端規則推理：解析中文需求 + 測驗資料 + 最近紀錄，在本機產生今日課表。
-   不連雲端、不需 API key、不上傳任何資料。 */
+/* ============ AI 助手（本機排課引擎＋可選 Gemini 理解） ============
+   本機引擎：解析中文需求 + 測驗資料 + 最近紀錄，在本機產生今日課表，
+   動作只來自固定動作庫，避開清單在此把關。未連接 Gemini 時純本機運作；
+   連接後（見下方 Gemini 區塊）由 Gemini 理解需求、本機引擎照樣產課表。 */
 var AI_CHIPS=["今天只有 20 分鐘","腿很痠，避開腿","在家徒手練胸","今天很累，輕鬆一點","想加強手臂","不要深蹲","明天要比賽，今天別太操","隨便你排"];
 var AI_PART_LABEL={chest:"胸",back:"背",legs:"腿",glutes:"臀",shoulders:"肩",arms:"手臂",core:"核心",full:"全身",upper:"上肢",push:"推（胸肩三頭）",pull:"拉（背二頭）"};
 var AI_PATTERN_PART={pushH:"chest",chestIso:"chest",pushV:"shoulders",lateral:"shoulders",rearDelt:"shoulders",
@@ -2214,8 +2250,392 @@ function aiGenerate(spec,seed){
   minutes:est,kcal:kcal,equipment:equipment,intensity:intensity,
   reason:reasonParts.join("；")+"。",
   avoid:avoidLabels,replacement:targetLabel,safety:safety,
-  spec:JSON.parse(JSON.stringify(spec)),seed:seed
+  spec:JSON.parse(JSON.stringify(spec)),seed:seed,source:"local",geminiModel:null
  };
+}
+/* ============ Gemini（BYOK：使用者自己的 key） ============
+   安全設計：網站是公開的，程式碼裡絕不放任何 API key。
+   key 由使用者自己在 Google AI Studio 免費申請、貼進來，
+   只存在這台裝置瀏覽器的獨立 localStorage 欄位（不進主狀態 S、
+   不進匯出備份 JSON），瀏覽器直接呼叫 Google，沒有我們的伺服器。
+   Gemini 只負責「理解需求＋教練回覆」並回傳結構化條件，
+   實際排課仍由上面的本機引擎用現有動作庫產生，避開清單由本機把關。 */
+var GEMINI_KEY_LS="fitness-gemini-key-v1";
+var GEMINI_MODEL_LS="fitness-gemini-model-v1";
+var GEMINI_DEFAULT_MODEL="gemini-2.5-flash";
+var GEMINI_FALLBACK_MODELS=["gemini-2.5-flash","gemini-2.0-flash","gemini-flash-latest","gemini-2.5-flash-lite"];
+var GEMINI_TIMEOUT_MS=20000;
+function geminiGetKey(){
+ try{var k=localStorage.getItem(GEMINI_KEY_LS);return k&&k.trim()?k.trim():""}catch(e){return""}
+}
+function geminiGetModel(){
+ try{
+  var m=(localStorage.getItem(GEMINI_MODEL_LS)||"").trim();
+  return /^[A-Za-z0-9._-]{1,60}$/.test(m)?m:GEMINI_DEFAULT_MODEL;
+ }catch(e){return GEMINI_DEFAULT_MODEL}
+}
+function geminiSetKey(k){
+ try{
+  if(k)localStorage.setItem(GEMINI_KEY_LS,k);
+  else localStorage.removeItem(GEMINI_KEY_LS);
+  return true;
+ }catch(e){return false}
+}
+function geminiSetModel(m){
+ try{
+  if(m&&m!==GEMINI_DEFAULT_MODEL)localStorage.setItem(GEMINI_MODEL_LS,m);
+  else localStorage.removeItem(GEMINI_MODEL_LS);
+ }catch(e){}
+}
+function geminiMasked(k){return k?"••••"+k.slice(-4):""}
+function backupJSON(){
+ /* 匯出備份永遠不含 Gemini key（key 不在 S 裡，這裡再防一層） */
+ var copy=JSON.parse(JSON.stringify(S));
+ ["geminiKey","geminiApiKey","apiKey","googleApiKey",GEMINI_KEY_LS,GEMINI_MODEL_LS]
+  .forEach(function(k){delete copy[k]});
+ return JSON.stringify(copy,null,2);
+}
+function geminiPanelHTML(ctx){
+ var key=geminiGetKey(),connected=!!key;
+ var modelDraft=ui.geminiModelDraft!=null?ui.geminiModelDraft:geminiGetModel();
+ var html='<section class="gemini-panel" aria-label="連接 Gemini">'+
+  '<div class="row" style="align-items:flex-start"><span class="gemini-spark" aria-hidden="true">✦</span>'+
+  '<div class="grow"><h3>連接 Gemini，讓助手更聰明</h3>'+
+  '<div style="margin-top:5px"><span class="gemini-status'+(connected?" on":"")+'">'+
+  (connected?"● 已連接（key 尾碼 "+esc(geminiMasked(key))+"）":"○ 尚未連接，目前用本機引擎")+"</span></div></div></div>"+
+  '<p class="gemini-note">不用連也能用（本機引擎照常排課）。連了之後，你隨便打口語，Gemini 會先理解你的狀況再排，比較不會聽不懂。用的是<b>你自己的免費 API key</b>，不用付費給我們。</p>'+
+  '<ol class="gemini-steps">'+
+  '<li>打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>，用你的 Google 帳號登入</li>'+
+  '<li>按 <b>Create API key</b>，複製產生的 key</li>'+
+  '<li>貼回下面欄位，按「儲存」或「測試連線」</li></ol>'+
+  '<label for="gemini-key-'+ctx+'">Gemini API key'+(connected?"（已儲存尾碼 "+esc(geminiMasked(key))+"，要換新的再貼）":"")+"</label>"+
+  '<input id="gemini-key-'+ctx+'" type="password" data-gemini-key="'+ctx+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上你的 API key" value="'+esc(ui.geminiKeyDraft||"")+'">'+
+  '<label for="gemini-model-'+ctx+'" style="margin-top:12px">模型名稱（免費層 Flash 級即可，通常不用改）</label>'+
+  '<input id="gemini-model-'+ctx+'" type="text" data-gemini-model="'+ctx+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+GEMINI_DEFAULT_MODEL+'" value="'+esc(modelDraft)+'">'+
+  '<div class="gemini-grid">'+
+  '<button type="button" class="btn" data-action="gemini-save" data-ctx="'+ctx+'"'+(ui.geminiTesting?" disabled":"")+">儲存 key</button>"+
+  '<button type="button" class="btn ghost" data-action="gemini-test" data-ctx="'+ctx+'"'+(ui.geminiTesting?" disabled":"")+">"+(ui.geminiTesting?"測試中…":"測試連線")+"</button>"+
+  (connected?'<button type="button" class="btn danger wide" data-action="gemini-clear">清除這台裝置上的 key</button>':"")+
+  "</div>";
+ if(ui.geminiStatus)
+  html+='<div class="gemini-msg '+esc(ui.geminiStatus.type)+'" role="status">'+esc(ui.geminiStatus.text)+"</div>";
+ html+='<p class="gemini-note"><b>key 只存在這台裝置</b>的瀏覽器裡，不會上傳到我們的伺服器（這個網站根本沒有伺服器），也<b>不會出現在匯出備份 JSON</b>。換手機要重新貼一次。<b>不要把 key 貼到聊天、截圖或分享給別人</b>，別人拿到就能用你的額度。</p>'+
+  '<p class="gemini-note">連接後，你打的訊息會送到 <b>Google</b>，連同必要的訓練摘要：目標、經驗、器材、身體限制、每週天數、今日原課表、最近練過的肌群、最近幾輪對話。<b>不會送</b>體重、身高、年齡、照片。免費額度有上限（依 Google 規定），用完或連不上時會自動改用本機引擎排，不會卡住。</p>'+
+  "</section>";
+ return html;
+}
+function geminiCompactHTML(){
+ var key=geminiGetKey();
+ if(key)
+  return '<div class="gemini-panel" style="padding:13px 16px"><div class="row">'+
+   '<span class="gemini-spark" style="width:34px;height:34px;flex-basis:34px;font-size:18px" aria-hidden="true">✦</span>'+
+   '<div class="grow"><b>Gemini 已連接</b> <span class="small dim">key 尾碼 '+esc(geminiMasked(key))+" · "+esc(geminiGetModel())+"</span></div>"+
+   '<button type="button" class="btn ghost small-btn" data-action="gemini-toggle">管理</button></div></div>';
+ return '<div class="gemini-panel" style="padding:14px 16px"><div class="row" style="align-items:flex-start">'+
+  '<span class="gemini-spark" aria-hidden="true">✦</span>'+
+  '<div class="grow"><b style="font-size:17px">想讓助手更聰明？連接 Gemini</b>'+
+  '<p class="small dim" style="margin:4px 0 0;line-height:1.6">目前是本機引擎，照常用沒問題。免費申請你自己的 Gemini key 貼進來，口語理解會強很多，key 只存這台裝置。</p></div></div>'+
+  '<button type="button" class="btn block" style="margin-top:12px" data-action="gemini-toggle">✦ 連接 Gemini（免費）</button></div>';
+}
+function bindGeminiInputs(){
+ $$("[data-gemini-key]").forEach(function(inp){
+  inp.addEventListener("input",function(){ui.geminiKeyDraft=inp.value});
+ });
+ $$("[data-gemini-model]").forEach(function(inp){
+  inp.addEventListener("input",function(){ui.geminiModelDraft=inp.value});
+ });
+}
+function geminiRerender(){
+ if(ui.aiOpen)ui.aiScrollTopOnce=true;
+ render();
+ if(ui.aiOpen)aiRender();
+}
+function geminiReadInputs(ctx){
+ var kInp=$("#gemini-key-"+ctx),mInp=$("#gemini-model-"+ctx);
+ var key=kInp?kInp.value.trim():(ui.geminiKeyDraft||"").trim();
+ var model=mInp?mInp.value.trim():(ui.geminiModelDraft||"").trim();
+ return{key:key,model:model||GEMINI_DEFAULT_MODEL};
+}
+function geminiValidate(key,model){
+ if(!key)return "先把 API key 貼進來再儲存。還沒申請的話，照上面三步驟到 Google AI Studio 免費拿一組。";
+ if(/\s/.test(key)||key.length<10||key.length>300)
+  return "這組 key 看起來不完整（太短或中間有空白）。請回 Google AI Studio 重新複製整串再貼一次。";
+ if(!/^[A-Za-z0-9._-]{1,60}$/.test(model))
+  return "模型名稱格式不對，只能用英數字、點、底線和連字號，例如 "+GEMINI_DEFAULT_MODEL+"。";
+ return null;
+}
+function geminiHandleSave(ctx){
+ var v=geminiReadInputs(ctx);
+ var err=geminiValidate(v.key||geminiGetKey(),v.model);
+ if(err){ui.geminiStatus={type:"err",text:err};geminiRerender();return}
+ if(v.key&&!geminiSetKey(v.key)){
+  ui.geminiStatus={type:"err",text:"存不進去：瀏覽器儲存空間可能滿了或處於無痕模式。清一點空間或換一般視窗再試。key 沒有被送到任何地方。"};
+  geminiRerender();return;
+ }
+ geminiSetModel(v.model);
+ ui.geminiKeyDraft="";ui.geminiModelDraft=null;
+ ui.geminiStatus={type:"ok",text:"存好了 ✅ key 尾碼 "+geminiMasked(geminiGetKey())+"，只存在這台裝置。現在跟助手說話就會先請 Gemini 理解；想確認通不通可以按「測試連線」。"};
+ geminiRerender();
+ toast("✨ Gemini key 已儲存（只存這台裝置）");
+}
+function geminiErrorMessage(err){
+ var kind=err&&err.kind;
+ if(kind==="quota")return "Gemini 免費額度暫時用完了（或請求太頻繁）。等一下再試，或到 Google AI Studio 看你的用量。";
+ if(kind==="key")return "Gemini 不接受這組 key（可能貼錯、被刪掉，或模型名稱不對）。回 aistudio.google.com/apikey 確認 key 還在，重新複製整串再貼一次。";
+ if(kind==="model")return "這個模型名稱在你的帳號下找不到。把模型改回 "+GEMINI_DEFAULT_MODEL+" 再試。";
+ if(kind==="timeout")return "等 Gemini 回應太久了（超過 20 秒），可能是網路慢。";
+ if(kind==="network")return "連不上 Google（網路問題，或瀏覽器擋住了請求）。檢查網路後再試。";
+ if(kind==="parse")return "Gemini 有回應，但內容格式怪怪的，這次先不用它排。";
+ if(kind==="blocked")return "Gemini 這次沒有給出回覆（可能被安全機制擋下）。換個說法再試一次。";
+ if(kind==="nokey")return "還沒連接 Gemini。";
+ return "Gemini 那邊暫時出問題了，稍後再試。";
+}
+function geminiHandleTest(ctx){
+ if(ui.geminiTesting)return;
+ var v=geminiReadInputs(ctx);
+ var key=v.key||geminiGetKey();
+ var err=geminiValidate(key,v.model);
+ if(err){ui.geminiStatus={type:"err",text:err};geminiRerender();return}
+ ui.geminiTesting=true;
+ ui.geminiStatus={type:"info",text:"正在測試連線…（最多等 20 秒）"};
+ geminiRerender();
+ geminiCall("你是連線測試助手。只回傳 JSON，不要其他文字。",
+  '請回傳 {"ok":true,"reply":"連線成功"}',key,v.model)
+ .then(function(res){
+  ui.geminiTesting=false;
+  var obj=geminiParseJSON(res.text);
+  if(!obj||obj.ok!==true)throw{kind:"parse"};
+  geminiSetKey(key);geminiSetModel(res.model);
+  ui.geminiKeyDraft="";ui.geminiModelDraft=null;
+  ui.geminiStatus={type:"ok",text:"連線成功 ✅ 模型 "+res.model+" 有回應，key 已存好（尾碼 "+geminiMasked(key)+"，只存在這台裝置）。現在可以直接跟助手說話了。"};
+  geminiRerender();
+  toast("✨ Gemini 連線成功");
+ })
+ .catch(function(e){
+  ui.geminiTesting=false;
+  ui.geminiStatus={type:"err",text:"測試沒通過："+geminiErrorMessage(e)+"（這次輸入的 key 還沒儲存，改好再測一次。）"};
+  geminiRerender();
+ });
+}
+function geminiHandleClear(){
+ geminiSetKey("");
+ ui.geminiKeyDraft="";
+ ui.geminiStatus={type:"info",text:"key 已從這台裝置清除。助手回到本機引擎，照常能排課；想再連接隨時貼回來就好。"};
+ geminiRerender();
+ toast("Gemini key 已清除");
+}
+/* 呼叫 Gemini generateContent；key 走 header，不放 URL。
+   主模型 404（不可用）時依序試其他免費 Flash 模型。
+   錯誤只回傳分類，不把 key 或回應全文帶進訊息。 */
+function geminiCall(systemText,userText,overrideKey,overrideModel){
+ var key=overrideKey||geminiGetKey();
+ if(!key)return Promise.reject({kind:"nokey"});
+ if(typeof fetch!=="function")return Promise.reject({kind:"network"});
+ var models=[],primary=overrideModel||geminiGetModel();
+ [primary].concat(GEMINI_FALLBACK_MODELS).forEach(function(m){
+  if(m&&models.indexOf(m)<0)models.push(m);
+ });
+ function attempt(idx){
+  var model=models[idx];
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timedOut=false,timer=null;
+  if(ctrl)timer=setTimeout(function(){timedOut=true;ctrl.abort()},GEMINI_TIMEOUT_MS);
+  var opts={
+   method:"POST",
+   headers:{"Content-Type":"application/json","x-goog-api-key":key},
+   body:JSON.stringify({
+    systemInstruction:{parts:[{text:systemText}]},
+    contents:[{role:"user",parts:[{text:userText}]}],
+    generationConfig:{temperature:0.4,responseMimeType:"application/json"}
+   })
+  };
+  if(ctrl)opts.signal=ctrl.signal;
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+
+    encodeURIComponent(model)+":generateContent",opts)
+  .then(function(res){
+   if(timer)clearTimeout(timer);
+   return res.text().then(function(bodyText){
+    if(!res.ok){
+     var kind=res.status===404?"model":
+      res.status===429?"quota":
+      (res.status===400||res.status===401||res.status===403)?"key":
+      res.status>=500?"server":"http";
+     throw{kind:kind,status:res.status};
+    }
+    var data=null;
+    try{data=JSON.parse(bodyText)}catch(e){throw{kind:"parse"}}
+    var cand=data&&data.candidates&&data.candidates[0];
+    var parts=cand&&cand.content&&cand.content.parts;
+    var text=parts?parts.map(function(p){return p&&p.text?p.text:""}).join(""):"";
+    if(!text.trim())throw{kind:"blocked"};
+    return{text:text,model:model};
+   });
+  })
+  .catch(function(err){
+   if(timer)clearTimeout(timer);
+   var e=err&&err.kind?err:{kind:timedOut?"timeout":"network"};
+   if(e.kind==="model"&&idx<models.length-1)return attempt(idx+1);
+   throw e;
+  });
+ }
+ return attempt(0);
+}
+function geminiParseJSON(text){
+ if(!text)return null;
+ var t=String(text).trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+ try{return JSON.parse(t)}catch(e){}
+ var start=t.indexOf("{"),end=t.lastIndexOf("}");
+ if(start>=0&&end>start){
+  try{return JSON.parse(t.slice(start,end+1))}catch(e2){}
+ }
+ return null;
+}
+function geminiContext(text){
+ var a=S.answers,recent=aiRecentInfo(),base=aiBasePlan();
+ var goalLabel={lose:"減脂",muscle:"增肌",maintain:"維持體態",strength:"變強壯"}[a.goal]||a.goal;
+ var expLabel={beginner:"新手（6 個月內）",intermediate:"有基礎（6 個月以上）",advanced:"進階（2 年以上）"}[a.experience]||a.experience;
+ var eqLabel={gym:"健身房",dumbbell:"啞鈴",bodyweight:"徒手"}[a.equipment]||a.equipment;
+ var limitLabel={knee:"膝蓋",back:"下背",shoulder:"肩膀",wrist:"手腕"};
+ var draft=S.aiDraft&&S.aiDraft.date===today()?S.aiDraft:null;
+ var history=S.aiChat.slice(0,-1).slice(-6).map(function(m){
+  return{role:m.r==="user"?"使用者":"助手",text:String(m.t).slice(0,300)};
+ });
+ return{
+  "使用者訊息":text,
+  "訓練摘要":{
+   "目標":goalLabel,"經驗":expLabel,"平常器材":eqLabel,
+   "身體限制":(a.limitations||[]).map(function(l){return limitLabel[l]||l}),
+   "想加強部位":(a.focus||[]).map(function(f){return AI_PART_LABEL[f]||f}),
+   "每週訓練天數":a.daysPerWeek,"平常每次分鐘":a.minutes
+  },
+  "今日原課表":base?{title:base.title,exercises:base.exercises.map(function(e){return e.name})}:"休息日（原課表今天沒排訓練）",
+  "最近訓練":{
+   "昨天練過的肌群":recent.yesterdayParts.map(function(p){return AI_PART_LABEL[p]||p}),
+   "昨天課表":recent.yesterdayTitles,"今天已練過":recent.trainedToday
+  },
+  "目前草稿課表":draft?{
+   title:draft.title,minutes:draft.minutes,intensity:draft.intensity,
+   type:draft.aiType,avoid:draft.avoid||[],
+   spec:draft.spec?{
+    focusParts:draft.spec.targets||[],avoidParts:draft.spec.avoidParts||[],
+    avoidLabels:draft.spec.avoidLabels||[],minutes:draft.spec.minutes,
+    equipment:draft.spec.equipment,intensity:draft.spec.intensity,type:draft.spec.type
+   }:null
+  }:null,
+  "最近對話":history
+ };
+}
+function geminiSystemPrompt(){
+ return "你是健身 App 裡的排課教練，說繁體中文，口氣像熟朋友（可以叫 bro），直接、好懂、不說教。\n"+
+ "你的工作只有兩件：1) 理解使用者今天的狀況與需求；2) 回傳結構化排課條件。實際動作由 App 本機引擎從固定動作庫挑選，你不要編造動作清單。\n"+
+ "只回傳一個 JSON 物件，不要 markdown、不要多餘文字，欄位如下：\n"+
+ '{"reply":"教練口氣短回覆，1-3 句，說明今天怎麼排、避開什麼",'+
+ '"focusParts":["想練部位，值只能是 chest/back/legs/glutes/shoulders/arms/core/full/upper/push/pull"],'+
+ '"avoidParts":["要避開的部位，值只能是 chest/back/legs/glutes/shoulders/arms/core"],'+
+ '"avoidMoves":["要避開的動作名稱，例如 深蹲、伏地挺身、跑步"],'+
+ '"painAreas":["不舒服的關節，值只能是 knee/shoulder/wrist/back/elbow/ankle/neck"],'+
+ '"severe":false,"minutes":null,"equipment":null,"intensity":null,"type":null,'+
+ '"tomorrow":false,"keepOriginal":false,"understood":["你抓到的重點，短句"],"notes":"補充說明，可空字串"}\n'+
+ "規則：\n"+
+ "- minutes 是數字（分鐘）或 null（沒提到就 null）；equipment 只能 gym/dumbbell/bodyweight 或 null；intensity 只能 easy/normal/hard 或 null；type 只能 strength/cardio/stretch/recovery 或 null。\n"+
+ "- 避開優先：使用者說不要練的部位/動作、痠痛的部位，一定要放進 avoidParts/avoidMoves，絕不能同時出現在 focusParts。\n"+
+ "- 有疼痛：painAreas 填上、強度降 easy、reply 提醒會痛就停、持續疼痛看醫生；你不做醫療診斷、不判斷傷勢。劇痛/腫脹/發麻/受傷扭到拉傷：severe=true、type=recovery。\n"+
+ "- 明天有比賽/考試/重要活動要保留體力：tomorrow=true、intensity=easy。說照原來的課表：keepOriginal=true。\n"+
+ "- 如果使用者是在修正「目前草稿課表」（例如改時間、換部位、再避開某處），回傳修正後今天完整的條件，先前說要避開的不要遺漏，除非使用者明說取消。\n"+
+ "- 沒特別想練哪裡時 focusParts 給空陣列，引擎會依原課表與最近訓練決定；不要亂猜部位。\n"+
+ "- reply 不要承諾醫療效果，不要提到你是語言模型或 JSON。";
+}
+var GEMINI_PAIN_MAP={
+ knee:{label:"膝蓋",patterns:["squat","lunge"],names:["深蹲","分腿蹲"]},
+ shoulder:{label:"肩膀",patterns:["pushV","lateral","rearDelt","pushH","chestIso"],names:["肩推","臥推","伏地挺身","撐體"]},
+ wrist:{label:"手腕",patterns:["pushH"],names:["伏地挺身","平板","撐體"]},
+ back:{label:"下背",patterns:["hinge","squat"],names:["硬舉","深蹲"]},
+ elbow:{label:"手肘",patterns:["biceps","triceps","pushH"],names:[]},
+ ankle:{label:"腳踝",patterns:["calf","lunge"],names:[]},
+ neck:{label:"脖子",patterns:["pushV","lateral","rearDelt"],names:[]}
+};
+function geminiSpecFromJSON(obj,text,localSpec){
+ if(!obj||typeof obj!=="object"||Array.isArray(obj))throw{kind:"parse"};
+ function strArr(v,max,len){
+  return Array.isArray(v)?v.filter(function(x){return typeof x==="string"})
+   .map(function(x){return x.trim().slice(0,len||30)}).filter(Boolean).slice(0,max||8):[];
+ }
+ function union(a,b){var out=a.slice();b.forEach(function(x){if(out.indexOf(x)<0)out.push(x)});return out}
+ var FOCUS_OK=["chest","back","legs","glutes","shoulders","arms","core","full","upper","push","pull"];
+ var AVOID_OK=["chest","back","legs","glutes","shoulders","arms","core"];
+ var avoidParts=strArr(obj.avoidParts,8,20).filter(function(p){return AVOID_OK.indexOf(p)>=0});
+ /* 本機解析抓到的避開/疼痛一律併入，雙重把關，Gemini 漏掉也不會排進去 */
+ avoidParts=union(avoidParts,(localSpec.avoidParts||[]).filter(function(p){return AVOID_OK.indexOf(p)>=0}));
+ var avoidPatterns=(localSpec.avoidPatterns||[]).slice();
+ var avoidNames=(localSpec.avoidNames||[]).slice();
+ var avoidLabels=(localSpec.avoidLabels||[]).slice();
+ avoidParts.forEach(function(p){
+  var lb=AI_PART_LABEL[p]+"部";
+  if(!avoidLabels.some(function(l){return l.indexOf(AI_PART_LABEL[p])===0}))avoidLabels.push(lb);
+ });
+ var noCardio=!!localSpec.noCardio;
+ strArr(obj.avoidMoves,8,30).forEach(function(move){
+  var parsed=aiParse("不要"+move);
+  if(parsed){
+   avoidPatterns=union(avoidPatterns,parsed.avoidPatterns||[]);
+   avoidNames=union(avoidNames,parsed.avoidNames||[]);
+   if(parsed.noCardio)noCardio=true;
+  }
+  if(move.length>=2)avoidNames=union(avoidNames,[move]);
+  if(avoidLabels.indexOf(move)<0)avoidLabels.push(move);
+ });
+ var pain=union(strArr(obj.painAreas,7,20).filter(function(p){return!!GEMINI_PAIN_MAP[p]}),
+  localSpec.pain||[]);
+ var painLabels=(localSpec.painLabels||[]).slice();
+ pain.forEach(function(p){
+  var info=GEMINI_PAIN_MAP[p];if(!info)return;
+  avoidPatterns=union(avoidPatterns,info.patterns);
+  avoidNames=union(avoidNames,info.names);
+  if(painLabels.indexOf(info.label)<0)painLabels.push(info.label);
+  var lb=info.label+"相關動作";
+  if(avoidLabels.indexOf(lb)<0)avoidLabels.push(lb);
+ });
+ var targets=strArr(obj.focusParts,4,20).filter(function(p){return FOCUS_OK.indexOf(p)>=0});
+ if(!targets.length)targets=(localSpec.targets||[]).slice();
+ targets=targets.filter(function(p){return avoidParts.indexOf(p)<0});
+ var type=["strength","cardio","stretch","recovery"].indexOf(obj.type)>=0?obj.type:localSpec.type;
+ if(type==="stretch")type="recovery";
+ var minutes=(typeof obj.minutes==="number"&&isFinite(obj.minutes))?
+  clamp(Math.round(obj.minutes),5,180):localSpec.minutes;
+ if(!minutes&&localSpec.relativeMinutes)
+  minutes=clamp(30+localSpec.relativeMinutes,10,120);
+ var equipment=["gym","dumbbell","bodyweight"].indexOf(obj.equipment)>=0?obj.equipment:localSpec.equipment;
+ var intensity=["easy","normal","hard"].indexOf(obj.intensity)>=0?obj.intensity:localSpec.intensity;
+ var severe=obj.severe===true||!!localSpec.severe;
+ if(severe){intensity="easy";if(!type||type==="strength")type="recovery"}
+ if(pain.length&&!intensity)intensity="easy";
+ var understood=strArr(obj.understood,8,40);
+ if(!understood.length)understood=localSpec.understood||[];
+ var spec={
+  raw:text,minutes:minutes||null,equipment:equipment||null,targets:targets,
+  avoidParts:avoidParts,avoidPatterns:avoidPatterns,avoidNames:avoidNames,
+  avoidLabels:avoidLabels,pain:pain,painLabels:painLabels,severe:severe,
+  intensity:intensity||null,type:type||null,
+  tomorrow:obj.tomorrow===true||!!localSpec.tomorrow,
+  advice:!targets.length&&(!type||type==="strength"),
+  understood:understood,fallback:false,
+  keepOriginal:obj.keepOriginal===true||!!localSpec.keepOriginal,
+  noCardio:noCardio,goalHint:localSpec.goalHint||null,relativeMinutes:0
+ };
+ var reply=typeof obj.reply==="string"?obj.reply.trim().slice(0,700):"";
+ var notes=typeof obj.notes==="string"?obj.notes.trim().slice(0,300):"";
+ if(notes&&reply.indexOf(notes)<0)reply=(reply?reply+"\n":"")+notes;
+ return{spec:spec,reply:reply};
+}
+function geminiAsk(text,localSpec){
+ return geminiCall(geminiSystemPrompt(),JSON.stringify(geminiContext(text)))
+ .then(function(res){
+  var obj=geminiParseJSON(res.text);
+  if(!obj)throw{kind:"parse"};
+  var out=geminiSpecFromJSON(obj,text,localSpec);
+  out.model=res.model;
+  return out;
+ });
 }
 /* ---- 聊天 UI ---- */
 function aiPush(role,text){
@@ -2227,7 +2647,10 @@ function aiPlanCardHTML(plan){
  var applied=S.aiPlan&&S.aiPlan.id===plan.id;
  var eqLabel={gym:"健身房",dumbbell:"啞鈴",bodyweight:"徒手"}[plan.equipment]||"徒手";
  var intLabel={easy:"輕鬆",normal:"中等強度",hard:"高強度"}[plan.intensity]||"中等強度";
- var html='<div class="ai-plan"><div class="row"><span class="pill">'+(applied?"✓ 已套用到今日":"🤖 助手排的課表")+'</span>'+
+ var srcTag=plan.source==="gemini"
+  ?'<span class="source-tag gemini">✨ Gemini 排的'+(plan.geminiModel?" · "+esc(plan.geminiModel):"")+"</span>"
+  :'<span class="source-tag local">🤖 本機引擎排的</span>';
+ var html='<div class="ai-plan"><div class="row" style="flex-wrap:wrap"><span class="pill">'+(applied?"✓ 已套用到今日":"助手排的課表")+'</span>'+srcTag+
   '<span class="small dim">只影響今天</span></div>'+
   '<h3 style="font-size:21px;margin-top:10px">'+esc(plan.title)+"</h3>"+
   '<div class="ai-meta"><span>⏱ 約 '+plan.minutes+' 分鐘</span><span>🔥 約 '+plan.kcal+' kcal</span><span>'+eqLabel+"</span><span>"+intLabel+"</span><span>"+plan.exercises.length+" 個動作</span></div>"+
@@ -2257,15 +2680,21 @@ function aiRender(){
  var prevInput=$("#ai-input");
  var wasFocused=!!(prevInput&&document.activeElement===prevInput);
  if(prevInput)ui.aiInputDraft=prevInput.value;
+ var gemOn=!!geminiGetKey();
  var html='<div class="ai-overlay" role="dialog" aria-label="AI 排課助手">'+
-  '<div class="ai-head"><div class="ai-orb" style="flex-basis:46px;width:46px;height:46px;font-size:24px">🤖</div>'+
+  '<div class="ai-head"><div class="ai-orb" style="flex-basis:46px;width:46px;height:46px;font-size:24px">'+(gemOn?"✨":"🤖")+'</div>'+
   '<div class="grow"><b style="font-size:19px">AI 排課助手</b>'+
-  '<div class="tiny dim">本機智慧排課 · 不用註冊 · 不用付費 · 資料不上傳</div></div>'+
+  '<div class="tiny dim">'+(gemOn
+   ?"✨ Gemini 已連接（你的 key，只存這台裝置）· 排課由本機引擎把關"
+   :"本機智慧排課 · 不用註冊就能用 · 連 Gemini 會更聰明")+"</div></div>"+
   '<button class="btn ghost small-btn" data-action="ai-clear">清除紀錄</button>'+
   '<button class="icon-btn" data-action="ai-close" aria-label="關閉助手">✕</button></div>'+
-  '<div class="ai-scroll" id="ai-scroll"><div class="ai-scroll-in">';
+  '<div class="ai-scroll" id="ai-scroll"><div class="ai-scroll-in">'+
+  (ui.geminiOpen?geminiPanelHTML("chat"):geminiCompactHTML());
  if(!S.aiChat.length)
-  html+='<div class="ai-msg ai"><div class="ai-avatar">🤖</div><div class="ai-bubble">嗨 bro，我是你的排課助手 💪\n隨便打一句就好：「練胸」「腳很痠」「只有20分鐘」「隨便你排」都可以，我直接幫你排今天的課，也會告訴你今天該避開什麼。\n（我是在你手機裡運算的，不用註冊、不用付費，你說的話不會上傳。）</div></div>';
+  html+='<div class="ai-msg ai"><div class="ai-avatar">'+(gemOn?"✨":"🤖")+'</div><div class="ai-bubble">嗨 bro，我是你的排課助手 💪\n隨便打一句就好：「練胸」「腳很痠」「只有20分鐘」「隨便你排」都可以，我直接幫你排今天的課，也會告訴你今天該避開什麼。\n'+(gemOn
+   ?"（現在是 Gemini 在理解你說的話，對話會送到 Google；動作還是從本機動作庫挑，避開清單我會把關。）"
+   :"（目前是本機引擎在你手機裡運算，不用註冊、不用付費；想更聰明就連接上面的 Gemini。）")+"</div></div>";
  S.aiChat.forEach(function(m){
   if(m.r==="user")html+='<div class="ai-msg user"><div class="ai-bubble">'+esc(m.t)+"</div></div>";
   else html+='<div class="ai-msg ai"><div class="ai-avatar">🤖</div><div class="ai-bubble">'+esc(m.t)+"</div></div>";
@@ -2286,8 +2715,12 @@ function aiRender(){
   '<button type="button" class="ai-send" data-action="ai-send" aria-label="送出" '+(ui.aiThinking?"disabled":"")+">➤</button></div>"+
   "</div></div></div>";
  root.innerHTML=html;
+ bindGeminiInputs();
  var sc=$("#ai-scroll");
- if(sc)requestAnimationFrame(function(){sc.scrollTop=sc.scrollHeight});
+ if(sc){
+  if(ui.aiScrollTopOnce){ui.aiScrollTopOnce=false;requestAnimationFrame(function(){sc.scrollTop=0})}
+  else requestAnimationFrame(function(){sc.scrollTop=sc.scrollHeight});
+ }
  var inp=$("#ai-input");
  if(inp){
   var resize=function(){inp.style.height="auto";inp.style.height=Math.min(110,inp.scrollHeight)+"px"};
@@ -2322,6 +2755,50 @@ function aiReplyFor(plan,spec){
  lines.push("沒問題就按「就照這個練」，想換組合按「換一個」，太操或太輕鬆也能調。");
  return lines.join("\n");
 }
+function aiLocalSpec(text,draft){
+ var spec=aiParse(text);
+ if(!spec)spec={raw:text,minutes:null,equipment:null,targets:[],avoidParts:[],avoidPatterns:[],
+  avoidNames:[],avoidLabels:[],pain:[],painLabels:[],severe:false,intensity:null,type:null,
+  tomorrow:false,advice:true,understood:[],fallback:true,keepOriginal:false,noCardio:false,goalHint:null,relativeMinutes:0};
+ if(spec.fallback)
+  ui.aiOptions=["只有 20 分鐘，徒手全身","今天很累，伸展恢復就好","想加強手臂","避開腿，練上肢","在家練胸","想爆汗"];
+ /* 追問式修正 / 部分條件：沿用上一份，只改說到的部分 */
+ var partial=draft&&draft.spec&&!spec.fallback&&!spec.targets.length&&
+  !spec.avoidParts.length&&!spec.avoidPatterns.length&&!spec.pain.length&&!spec.type&&
+  (spec.minutes||spec.equipment||spec.intensity||spec.relativeMinutes);
+ if(draft&&draft.spec&&!spec.fallback&&(/^(改|換成|那就|還是|改成|那)/.test(text)||partial)){
+  var prev=draft.spec;
+  var mergedMinutes=spec.minutes||(spec.relativeMinutes?
+   clamp((draft.minutes||prev.minutes||30)+spec.relativeMinutes,10,120):prev.minutes);
+  spec=Object.assign({},prev,spec,{
+   minutes:mergedMinutes,equipment:spec.equipment||prev.equipment,
+   targets:spec.targets.length?spec.targets:(prev.targets||[]),
+   avoidParts:(prev.avoidParts||[]).concat(spec.avoidParts.filter(function(p){return (prev.avoidParts||[]).indexOf(p)<0})),
+   avoidPatterns:(prev.avoidPatterns||[]).concat(spec.avoidPatterns.filter(function(p){return (prev.avoidPatterns||[]).indexOf(p)<0})),
+   avoidNames:(prev.avoidNames||[]).concat(spec.avoidNames.filter(function(p){return (prev.avoidNames||[]).indexOf(p)<0})),
+   avoidLabels:(prev.avoidLabels||[]).concat(spec.avoidLabels.filter(function(p){return (prev.avoidLabels||[]).indexOf(p)<0})),
+   pain:(prev.pain||[]).concat(spec.pain.filter(function(p){return (prev.pain||[]).indexOf(p)<0})),
+   painLabels:(prev.painLabels||[]).concat(spec.painLabels.filter(function(p){return (prev.painLabels||[]).indexOf(p)<0})),
+   intensity:spec.intensity||prev.intensity,type:spec.type||prev.type,
+   tomorrow:spec.tomorrow||prev.tomorrow,keepOriginal:spec.keepOriginal||prev.keepOriginal,
+   noCardio:spec.noCardio||prev.noCardio,fallback:false,relativeMinutes:0,raw:text
+  });
+  /* 明說要練的部位，取消先前對它的避開 */
+  spec.avoidParts=spec.avoidParts.filter(function(p){return spec.targets.indexOf(p)<0});
+ }else if(spec.relativeMinutes&&!spec.minutes){
+  spec.minutes=clamp(30+spec.relativeMinutes,10,120);
+ }
+ return spec;
+}
+function aiCommitPlan(plan,reply,draft){
+ var wasApplied=S.aiPlan&&draft&&S.aiPlan.id===draft.id;
+ S.aiDraft=plan;
+ if(wasApplied)S.aiPlan=JSON.parse(JSON.stringify(plan));
+ save();
+ aiPush("ai",reply);
+ ui.aiThinking=false;
+ aiRender();
+}
 function aiSend(text){
  text=String(text||"").trim();
  if(!text||ui.aiThinking)return;
@@ -2329,53 +2806,41 @@ function aiSend(text){
  var domInp=$("#ai-input");if(domInp)domInp.value="";
  aiPush("user",text);
  ui.aiThinking=true;aiRender();
- setTimeout(function(){
-  ui.aiThinking=false;
-  var draft=S.aiDraft&&S.aiDraft.date===today()?S.aiDraft:null;
-  /* 調整指令 */
-  if(draft&&/^(換一個|換一套|換一組|換別的|換掉|重新排|重排|再排一次|不喜歡|換)$/.test(text)){aiReroll(true);return}
-  if(draft&&text.length<=14&&/輕鬆一點|太操了|太操|降低強度|輕一點/.test(text)&&!/\d|分鐘|練胸|練腿|練背|練肩|手臂/.test(text)){aiAdjust(-1,true);return}
-  if(draft&&text.length<=14&&/操一點|太輕鬆|強度高一點|加強一點|重一點/.test(text)&&!/\d|分鐘|練胸|練腿|練背|練肩|手臂/.test(text)){aiAdjust(1,true);return}
-  var spec=aiParse(text);
-  if(!spec)spec={raw:text,minutes:null,equipment:null,targets:[],avoidParts:[],avoidPatterns:[],
-   avoidNames:[],avoidLabels:[],pain:[],painLabels:[],severe:false,intensity:null,type:null,
-   tomorrow:false,advice:true,understood:[],fallback:true,keepOriginal:false,noCardio:false,goalHint:null,relativeMinutes:0};
-  if(spec.fallback)
-   ui.aiOptions=["只有 20 分鐘，徒手全身","今天很累，伸展恢復就好","想加強手臂","避開腿，練上肢","在家練胸","想爆汗"];
-  /* 追問式修正 / 部分條件：沿用上一份，只改說到的部分 */
-  var partial=draft&&draft.spec&&!spec.fallback&&!spec.targets.length&&
-   !spec.avoidParts.length&&!spec.avoidPatterns.length&&!spec.pain.length&&!spec.type&&
-   (spec.minutes||spec.equipment||spec.intensity||spec.relativeMinutes);
-  if(draft&&draft.spec&&!spec.fallback&&(/^(改|換成|那就|還是|改成|那)/.test(text)||partial)){
-   var prev=draft.spec;
-   var mergedMinutes=spec.minutes||(spec.relativeMinutes?
-    clamp((draft.minutes||prev.minutes||30)+spec.relativeMinutes,10,120):prev.minutes);
-   spec=Object.assign({},prev,spec,{
-    minutes:mergedMinutes,equipment:spec.equipment||prev.equipment,
-    targets:spec.targets.length?spec.targets:(prev.targets||[]),
-    avoidParts:(prev.avoidParts||[]).concat(spec.avoidParts.filter(function(p){return (prev.avoidParts||[]).indexOf(p)<0})),
-    avoidPatterns:(prev.avoidPatterns||[]).concat(spec.avoidPatterns.filter(function(p){return (prev.avoidPatterns||[]).indexOf(p)<0})),
-    avoidNames:(prev.avoidNames||[]).concat(spec.avoidNames.filter(function(p){return (prev.avoidNames||[]).indexOf(p)<0})),
-    avoidLabels:(prev.avoidLabels||[]).concat(spec.avoidLabels.filter(function(p){return (prev.avoidLabels||[]).indexOf(p)<0})),
-    pain:(prev.pain||[]).concat(spec.pain.filter(function(p){return (prev.pain||[]).indexOf(p)<0})),
-    painLabels:(prev.painLabels||[]).concat(spec.painLabels.filter(function(p){return (prev.painLabels||[]).indexOf(p)<0})),
-    intensity:spec.intensity||prev.intensity,type:spec.type||prev.type,
-    tomorrow:spec.tomorrow||prev.tomorrow,keepOriginal:spec.keepOriginal||prev.keepOriginal,
-    noCardio:spec.noCardio||prev.noCardio,fallback:false,relativeMinutes:0,raw:text
-   });
-   /* 明說要練的部位，取消先前對它的避開 */
-   spec.avoidParts=spec.avoidParts.filter(function(p){return spec.targets.indexOf(p)<0});
-  }else if(spec.relativeMinutes&&!spec.minutes){
-   spec.minutes=clamp(30+spec.relativeMinutes,10,120);
-  }
-  var plan=aiGenerate(spec,0);
-  var wasApplied=S.aiPlan&&draft&&S.aiPlan.id===draft.id;
-  S.aiDraft=plan;
-  if(wasApplied)S.aiPlan=JSON.parse(JSON.stringify(plan));
-  save();
-  aiPush("ai",aiReplyFor(plan,spec));
-  aiRender();
- },380);
+ var draft=S.aiDraft&&S.aiDraft.date===today()?S.aiDraft:null;
+ /* 調整指令直接本機處理，不花 Gemini 額度 */
+ if(draft&&/^(換一個|換一套|換一組|換別的|換掉|重新排|重排|再排一次|不喜歡|換)$/.test(text)){
+  setTimeout(function(){ui.aiThinking=false;aiReroll(true)},380);return;
+ }
+ if(draft&&text.length<=14&&/輕鬆一點|太操了|太操|降低強度|輕一點/.test(text)&&!/\d|分鐘|練胸|練腿|練背|練肩|手臂/.test(text)){
+  setTimeout(function(){ui.aiThinking=false;aiAdjust(-1,true)},380);return;
+ }
+ if(draft&&text.length<=14&&/操一點|太輕鬆|強度高一點|加強一點|重一點/.test(text)&&!/\d|分鐘|練胸|練腿|練背|練肩|手臂/.test(text)){
+  setTimeout(function(){ui.aiThinking=false;aiAdjust(1,true)},380);return;
+ }
+ var localSpec=aiLocalSpec(text,draft);
+ if(!geminiGetKey()){
+  setTimeout(function(){
+   var plan=aiGenerate(localSpec,0);
+   aiCommitPlan(plan,aiReplyFor(plan,localSpec),draft);
+  },380);
+  return;
+ }
+ /* 已連接 Gemini：由 Gemini 理解需求回傳條件，本機引擎產課表把關。
+    任何失敗（額度、key、逾時、網路、格式）都自動 fallback 本機排一份。 */
+ geminiAsk(text,localSpec).then(function(out){
+  ui.aiOptions=null;
+  var plan=aiGenerate(out.spec,0);
+  plan.source="gemini";plan.geminiModel=out.model||null;
+  var reply=out.reply||aiReplyFor(plan,out.spec);
+  if(reply.indexOf("就照這個練")<0)
+   reply+="\n課表在下面 👇 沒問題就按「就照這個練」，想換組合或調強度也可以直接說。";
+  aiCommitPlan(plan,reply,draft);
+ }).catch(function(err){
+  var plan=aiGenerate(localSpec,0);
+  var reply="⚠️ Gemini 這次沒排成："+geminiErrorMessage(err)+
+   "\n先用本機引擎照你的需求排一份給你，不用等 👇\n"+aiReplyFor(plan,localSpec);
+  aiCommitPlan(plan,reply,draft);
+ });
 }
 function aiSyncApplied(){
  if(S.aiPlan&&S.aiDraft&&S.aiPlan.id===S.aiDraft.id)
@@ -2386,6 +2851,8 @@ function aiReroll(fromChat){
  if(!draft||!draft.spec)return;
  var wasApplied=S.aiPlan&&S.aiPlan.id===draft.id;
  var plan=aiGenerate(draft.spec,(draft.seed||0)+1);
+ plan.source=draft.source==="gemini"?"gemini":"local";
+ plan.geminiModel=plan.source==="gemini"?(draft.geminiModel||null):null;
  S.aiDraft=plan;
  if(wasApplied)S.aiPlan=JSON.parse(JSON.stringify(plan));
  save();
@@ -2459,7 +2926,10 @@ function render(){
  renderTabs();
  aiExpire();
  var fab=$("#ai-fab");
- if(fab)fab.classList.toggle("hidden",!S.answers||!!ui.aiOpen);
+ if(fab){
+  fab.classList.toggle("hidden",!S.answers||!!ui.aiOpen);
+  fab.textContent=geminiGetKey()?"✨ Gemini 助手":"🤖 AI 助手";
+ }
  var app=$("#app");
  if(!S.answers){app.innerHTML='<div style="text-align:center;padding:44px 10px">'+characterSVG(1,150)+'<h1 style="margin-top:12px">個人化健身計畫</h1><p class="dim">回答 14 個問題，產生你的訓練與飲食計畫。<br>完成任務拿 XP，讓角色一路進化。</p><button class="btn" data-action="retake" style="padding:15px 40px;font-size:17px">開始測驗</button></div>';return}
  syncAutoTasks();
@@ -2483,6 +2953,7 @@ function bindDynamicInputs(){
    S.shopping[key]=list;save();render();
   });
  });
+ bindGeminiInputs();
  var photo=$("#photo-input");
  if(photo)photo.addEventListener("change",function(){if(photo.files[0])handlePhoto(photo.files[0])});
  var imp=$("#import-input");
@@ -2507,7 +2978,8 @@ function handlePhoto(file){
  reader.readAsDataURL(file);
 }
 function exportJSON(){
- var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+ /* 備份不含 Gemini key：key 只存在這台裝置，換裝置要重新貼 */
+ var blob=new Blob([backupJSON()],{type:"application/json"});
  var a=document.createElement("a");
  a.href=URL.createObjectURL(blob);
  a.download="fitness-plan-backup-"+today()+".json";
@@ -2663,7 +3135,8 @@ document.addEventListener("click",function(e){
   case "reset-ask":ui.confirmReset=true;render();break;
   case "reset-cancel":ui.confirmReset=false;render();break;
   case "reset-confirm":
-   S=defaultState();save();ui.confirmReset=false;ui.tab="today";render();startQuiz();toast("已清除，重新開始");break;
+   S=defaultState();save();geminiSetKey("");ui.geminiKeyDraft="";ui.geminiStatus=null;
+   ui.confirmReset=false;ui.tab="today";render();startQuiz();toast("已清除（含 Gemini key），重新開始");break;
   /* 跟練 */
   case "follow-start":{
    var wd2=+el.getAttribute("data-weekday");
@@ -2708,6 +3181,14 @@ document.addEventListener("click",function(e){
   case "ai-follow-start":
    if(S.aiPlan&&S.aiPlan.date===today())startFollow(JSON.parse(JSON.stringify(S.aiPlan)),false);
    break;
+  /* Gemini 連接 */
+  case "gemini-toggle":
+   ui.geminiOpen=!ui.geminiOpen;
+   if(ui.geminiOpen)ui.aiScrollTopOnce=true;
+   aiRender();break;
+  case "gemini-save":geminiHandleSave(el.getAttribute("data-ctx")||"chat");break;
+  case "gemini-test":geminiHandleTest(el.getAttribute("data-ctx")||"chat");break;
+  case "gemini-clear":geminiHandleClear();break;
  }
  checkLevelUp(prevLv);
 });
